@@ -72,7 +72,7 @@ resource "aws_iam_role_policy" "summary_center_refresh_publish" {
 resource "aws_lambda_function" "summary_center_refresh_worker" {
   function_name = "${var.project}-summary-center-refresh-worker"
   role          = aws_iam_role.summary_center_refresh_worker.arn
-  handler       = "dist/summary-updates.lambda.handler"
+  handler       = "dist/summary-updates-worker.handler"
   runtime       = "nodejs20.x"
   architectures = [var.lambda_arch]
 

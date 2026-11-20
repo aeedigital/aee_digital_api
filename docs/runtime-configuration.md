@@ -20,6 +20,8 @@ Use the AWS-managed `alias/aws/ssm` KMS key unless a separately approved key is 
 
 `NODE_ENV`, `PORT`, `AWS_REGION`, MongoDB pool/timeouts, Lambda function names, queue URLs, topic ARNs, and API stage names are configuration rather than credentials. Terraform accepts these through `lambda_nonsecret_env`; do not put credentials in that map. Review any new runtime consumer before adding parameters; grant each Lambda access only to the names it needs.
 
+The summary refresh SQS queue uses a 20-second receive wait to enable long polling and reduce empty receives. The event source mapping uses standard on-demand polling; do not enable provisioned pollers for this low-volume workflow. Long polling reduces requests but cannot guarantee zero AWS charges; billing still depends on account free-tier eligibility, request volume, Lambda duration, and logging.
+
 ## Runtime loading
 
 When `PARAMETER_ENVIRONMENT` is set, the Lambda loads only its required parameters with decryption during cold start and caches them in that execution environment. Missing parameters or denied access are startup failures; there is no fallback to an embedded URI or a plaintext Lambda setting.

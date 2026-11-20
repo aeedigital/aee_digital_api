@@ -186,10 +186,16 @@ async function main() {
     '--attribute-names',
     'Policy',
     'RedrivePolicy',
+    'ReceiveMessageWaitTimeSeconds',
     'VisibilityTimeout',
     '--output',
     'json',
   ]);
+  assert.equal(
+    Number(queueAttributes.Attributes.ReceiveMessageWaitTimeSeconds),
+    20,
+    'Summary refresh queue must use 20-second long polling',
+  );
   const queuePolicy = JSON.parse(queueAttributes.Attributes.Policy);
   assert.ok(
     queuePolicy.Statement.some(
