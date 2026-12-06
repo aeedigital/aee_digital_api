@@ -5,6 +5,7 @@ import { createApp } from '../src/app.factory';
 import { AuthService } from '../src/auth/auth.service';
 import { PasswordService } from '../src/auth/password.service';
 import { EntregasService } from '../src/v2/entregas.service';
+import { carregarComDados } from '../src/v2/regras/regras';
 
 async function main() {
   process.env.PERSISTENCE_DRIVER = 'memory';
@@ -20,6 +21,12 @@ async function main() {
   await centros.create({ nomeCentro: 'Centro Espírita Vizinho', nomeCurto: 'Vizinho', regional: r1.id });
   const hoje = new Date();
   await cadastroInfo.create({ startDate: `01/01/${hoje.getFullYear()}`, endDate: `31/03/${hoje.getFullYear()}`, formId: 'f', isActive: true });
+  // cadastro do ano anterior, para a revisão abrir preenchida (dados fictícios do gerador do protótipo)
+  const exemplo = carregarComDados().gerarBase(1);
+  const anterior = exemplo.entregas.find((e: any) => e.centroId === exemplo.centros[0].id && e.ano === 2025);
+  const respostas = JSON.parse(JSON.stringify(anterior.respostas));
+  respostas.centro.valores = { ...respostas.centro.valores, regional: r1.id, nome: c1.nomeCentro, apelido: c1.nomeCurto };
+  await (entregas as any).store.salvarEntrega({ centroId: c1.id, ano: hoje.getFullYear() - 1, entregueEm: `${hoje.getFullYear() - 1}-02-10`, respostas, analise: null, origem: 'revisao' });
   const mk = async (user: string, scopeId: string, groups: string[]) =>
     passes.create({ user, pass: await hash.hash(user + '123'), scopeId, groups });
   await mk('admin', '*', ['admin']);
