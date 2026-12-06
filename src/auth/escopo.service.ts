@@ -13,7 +13,7 @@ export class EscopoService implements Resolvedores {
     @Inject(PASS_REPOSITORY) private readonly passes: any,
   ) {}
 
-  private async seguro<T>(f: () => Promise<T | null | undefined>): Promise<T | undefined> {
+  private async seguro(f: () => Promise<any>): Promise<any> {
     try { return (await f()) ?? undefined; } catch { return undefined; }
   }
 
