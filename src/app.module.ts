@@ -10,6 +10,7 @@ import { AnswersModule } from './answers/answers.module';
 import { PassesModule } from './passes/passes.module';
 import { PessoasModule } from './pessoas/pessoas.module';
 import { SummaryModule } from './summary/summary.module';
+import { V2Module } from './v2/v2.module';
 import { AuthModule } from './auth/auth.module';
 import { CadastroInfoModule } from './cadastro-info/cadastro-info.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -49,6 +50,7 @@ import { createMongooseConnectionOptions } from './infra/persistence/mongoose.op
     SummaryModule,
     CadastroInfoModule,
     AuthModule,
+    V2Module,
   ],
   controllers: [AppController],
   providers: [AppService, WinstonLogger],

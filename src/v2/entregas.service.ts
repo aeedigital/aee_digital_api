@@ -1,0 +1,157 @@
+import {
+  BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException,
+} from '@nestjs/common';
+import {
+  CADASTRO_INFO_REPOSITORY, CENTRO_REPOSITORY, REGIONAL_REPOSITORY,
+} from '../domain/repositories/repository.tokens';
+import { V2_STORE, V2Store } from './v2.store';
+import { CentroBase, Entrada, executar, Periodo, Saida } from './regras/regras';
+import { Usuario } from '../auth/policy';
+
+export const RELOGIO = Symbol('RELOGIO');
+export type Relogio = () => string; // data de hoje, AAAA-MM-DD
+
+export const hojeBrasil: Relogio = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+
+const ALTOS = ['rootmaster', 'admin', 'coord_geral'];
+const iso = (br: string) => br.split('/').reverse().join('-');
+
+@Injectable()
+export class EntregasService {
+  constructor(
+    @Inject(V2_STORE) private readonly store: V2Store,
+    @Inject(CENTRO_REPOSITORY) private readonly centros: any,
+    @Inject(REGIONAL_REPOSITORY) private readonly regionais: any,
+    @Inject(CADASTRO_INFO_REPOSITORY) private readonly cadastroInfo: any,
+    @Inject(RELOGIO) private readonly hoje: Relogio,
+  ) {}
+
+  // --- acesso -------------------------------------------------------------
+  private async carregarCentro(id: string) {
+    const c = await this.centros.findById(id).catch(() => null);
+    if (!c) throw new NotFoundException('Centro não encontrado');
+    return c;
+  }
+
+  async conferirAcesso(u: Usuario, centroId: string, escrita: 'centro' | 'admin' | 'leitura' = 'leitura') {
+    const c = await this.carregarCentro(centroId);
+    const alto = ALTOS.includes(u.perfil);
+    const proprio = u.perfil === 'presidente' && u.escopo === centroId;
+    const daRegional = u.perfil === 'coord_regional' && !!u.escopo && c.regional === u.escopo;
+    if (!(alto || proprio || daRegional)) throw new ForbiddenException('Sem permissão para este centro');
+    // só a administração (e o coordenador da regional) corrige direto; o centro usa o próprio fluxo
+    if (escrita === 'admin' && u.perfil === 'presidente') throw new ForbiddenException('Sem permissão para editar direto');
+    if (escrita === 'centro' && !(proprio || alto)) throw new ForbiddenException('O cadastro é preenchido pelo próprio centro');
+    return c;
+  }
+
+  // --- montagem do estado das regras ----------------------------------------
+  private async periodos(): Promise<Periodo[]> {
+    const ativo = await this.cadastroInfo.findActive();
+    if (!ativo) return [];
+    const de = iso(ativo.startDate);
+    const ano = Number(iso(ativo.endDate).slice(0, 4));
+    // o cadastro fica aberto o ano todo (pedido do teste com usuários): atualizar vale até 31/12
+    return [{ ano, de, ate: ano + '-12-31' }];
+  }
+
+  private async entrada(centro: any, extra: Partial<Entrada> = {}): Promise<Entrada> {
+    const regs = await this.regionais.findAll();
+    const base: CentroBase = {
+      id: centro.id,
+      nome: centro.nomeCentro,
+      apelido: centro.nomeCurto,
+      regionalId: centro.regional || null,
+      status: centro.status || 'Integrada',
+    };
+    return {
+      centro: base,
+      regionais: regs.map((r: any) => ({ id: r.id, pais: r.pais })),
+      periodos: await this.periodos(),
+      entregas: await this.store.entregasDoCentro(centro.id),
+      rascunho: (await this.store.rascunhoDoCentro(centro.id)) || undefined,
+      ...extra,
+    };
+  }
+
+  private async gravar(centro: any, saida: Saida<any>, porUsuarioId?: string) {
+    for (const e of saida.entregas) await this.store.salvarEntrega(e);
+    if (saida.rascunho) await this.store.salvarRascunho(centro.id, saida.rascunho);
+    else await this.store.apagarRascunho(centro.id);
+    if (saida.alteracoes.length) {
+      await this.store.adicionarAlteracoes(saida.alteracoes.map((a: any) => ({ ...a, porUsuarioId })));
+    }
+    const c = saida.centro;
+    if (c.nome !== centro.nomeCentro || c.apelido !== centro.nomeCurto || (c.regionalId || '') !== (centro.regional || '')) {
+      await this.centros.update(centro.id, { nomeCentro: c.nome, nomeCurto: c.apelido, regional: c.regionalId || centro.regional });
+    }
+  }
+
+  // --- casos de uso -------------------------------------------------------
+  async revisao(u: Usuario, centroId: string) {
+    const centro = await this.conferirAcesso(u, centroId);
+    const s = executar(await this.entrada(centro), (A, e) => A.revisao.abrir(e, centro.id, this.hoje()));
+    return s.resultado;
+  }
+
+  async guardarEtapa(u: Usuario, centroId: string, grupoId: string, respostas: any, confirmar: boolean) {
+    const centro = await this.conferirAcesso(u, centroId, 'centro');
+    const s = executar(await this.entrada(centro), (A, e) => {
+      if (!A.grupo(grupoId)) return { ok: false, naoExiste: true };
+      if (!confirmar) { A.revisao.guardarDigitacao(e, centro.id, grupoId, respostas, this.hoje()); return { ok: true, erros: {} }; }
+      return A.revisao.confirmar(e, centro.id, grupoId, respostas, this.hoje());
+    });
+    if (s.resultado.naoExiste) throw new NotFoundException('Etapa inexistente');
+    if (s.resultado.ok) await this.gravar(centro, s, u.sub);
+    return s.resultado;
+  }
+
+  async entregar(u: Usuario, centroId: string) {
+    const centro = await this.conferirAcesso(u, centroId, 'centro');
+    const s = executar(await this.entrada(centro), (A, e) => {
+      const antes = A.revisao.abrir(e, centro.id, this.hoje());
+      if (antes.situacao === 'finalizada') return { jaEntregue: true };
+      return { ...A.revisao.finalizar(e, centro.id, this.hoje()), situacao: antes.situacao };
+    });
+    if (s.resultado.jaEntregue) throw new ConflictException('O cadastro deste ano já foi entregue; use "atualizar"');
+    if (s.resultado.ok) await this.gravar(centro, s, u.sub);
+    return { ok: s.resultado.ok, faltando: s.resultado.faltando };
+  }
+
+  async atualizar(u: Usuario, centroId: string) {
+    const centro = await this.conferirAcesso(u, centroId, 'centro');
+    const s = executar(await this.entrada(centro), (A, e) => A.revisao.atualizar(e, centro.id, this.hoje()));
+    if (!s.resultado.ok) throw new ConflictException('Só é possível atualizar um cadastro já entregue');
+    await this.gravar(centro, s, u.sub);
+    return s.resultado;
+  }
+
+  async descartarAtualizacao(u: Usuario, centroId: string) {
+    const centro = await this.conferirAcesso(u, centroId, 'centro');
+    const r = await this.store.rascunhoDoCentro(centro.id);
+    if (r?.atualizacao) await this.store.apagarRascunho(centro.id);
+    return { ok: true };
+  }
+
+  async editarComoAdmin(u: Usuario, centroId: string, topicoId: string, resposta: any) {
+    const centro = await this.conferirAcesso(u, centroId, 'admin');
+    const s = executar(await this.entrada(centro), (A, e) => {
+      if (!A.topico(topicoId)) return { ok: false, naoExiste: true };
+      return A.editarComoAdmin(e, centro.id, topicoId, resposta, this.hoje());
+    });
+    if (s.resultado.naoExiste) throw new BadRequestException('Tópico inexistente');
+    if (s.resultado.ok) await this.gravar(centro, s, u.sub);
+    return s.resultado;
+  }
+
+  async alteracoes(u: Usuario, centroId: string) {
+    await this.conferirAcesso(u, centroId);
+    return this.store.alteracoesDoCentro(centroId);
+  }
+
+  async entregas(u: Usuario, centroId: string) {
+    await this.conferirAcesso(u, centroId);
+    return (await this.store.entregasDoCentro(centroId)).sort((a, b) => b.ano - a.ano);
+  }
+}

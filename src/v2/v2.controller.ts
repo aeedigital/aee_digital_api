@@ -1,0 +1,39 @@
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { DadosService } from './dados.service';
+import { ConsultaPeriodoDto } from './dto/v2.dto';
+import { EntregasService } from './entregas.service';
+import { EditarTopicoDto, GuardarEtapaDto } from './dto/v2.dto';
+import { UsuarioAtual } from './usuario.decorator';
+import { Usuario } from '../auth/policy';
+
+@Controller('v2/centros/:id')
+export class V2Controller {
+  constructor(private readonly entregas: EntregasService) {}
+
+  @Get('revisao') revisao(@UsuarioAtual() u: Usuario, @Param('id') id: string) { return this.entregas.revisao(u, id); }
+
+  @Put('rascunho/:grupoId')
+  guardar(@UsuarioAtual() u: Usuario, @Param('id') id: string, @Param('grupoId') g: string, @Body() b: GuardarEtapaDto) {
+    return this.entregas.guardarEtapa(u, id, g, b.respostas, b.confirmar === true);
+  }
+
+  @Post('entrega') entregar(@UsuarioAtual() u: Usuario, @Param('id') id: string) { return this.entregas.entregar(u, id); }
+  @Post('atualizacao') atualizar(@UsuarioAtual() u: Usuario, @Param('id') id: string) { return this.entregas.atualizar(u, id); }
+  @Delete('atualizacao') descartar(@UsuarioAtual() u: Usuario, @Param('id') id: string) { return this.entregas.descartarAtualizacao(u, id); }
+
+  @Patch('entrega')
+  editar(@UsuarioAtual() u: Usuario, @Param('id') id: string, @Body() b: EditarTopicoDto) {
+    return this.entregas.editarComoAdmin(u, id, b.topicoId, b.resposta);
+  }
+
+  @Get('alteracoes') alteracoes(@UsuarioAtual() u: Usuario, @Param('id') id: string) { return this.entregas.alteracoes(u, id); }
+  @Get('entregas') lista(@UsuarioAtual() u: Usuario, @Param('id') id: string) { return this.entregas.entregas(u, id); }
+}
+
+@Controller('v2/dados')
+export class DadosController {
+  constructor(private readonly dados: DadosService) {}
+
+  @Get()
+  base(@UsuarioAtual() u: Usuario, @Query() q: ConsultaPeriodoDto) { return this.dados.base(u, q.regionalId); }
+}

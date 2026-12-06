@@ -4,6 +4,15 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "deleteOutDir": true,
-    "plugins": ["@nestjs/swagger"]
+    "plugins": [
+      "@nestjs/swagger"
+    ],
+    "assets": [
+      {
+        "include": "v2/regras/vendor/*.js",
+        "outDir": "dist/src"
+      }
+    ],
+    "watchAssets": true
   }
 }
