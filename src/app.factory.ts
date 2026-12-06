@@ -73,20 +73,28 @@ export async function createApp(): Promise<NestFastifyApplication> {
     },
   );
 
-  // CORS totalmente liberado temporariamente
-  const allowAllCors = true;
-
+  // CORS: restrinja com CORS_ORIGINS="https://app.exemplo.org,https://outro.org".
+  // Sem a variável, mantém o comportamento antigo (aberto) para não quebrar o front atual.
+  const origens = (process.env.CORS_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean);
+  if (!origens.length) {
+    console.warn('[segurança] CORS_ORIGINS não definido: CORS aberto para qualquer origem');
+  }
   app.enableCors({
-    origin: allowAllCors ? true : false,
+    origin: origens.length ? origens : true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
     exposedHeaders: ['Content-Length', 'Content-Type'],
-    credentials: true,
+    credentials: origens.length > 0,
     preflightContinue: false,
     optionsSuccessStatus: 204,
   });
 
-  app.useGlobalPipes(new ValidationPipe());
+  // STRICT_VALIDATION=true: descarta campos desconhecidos e recusa os extras (ligar na troca do front)
+  app.useGlobalPipes(
+    process.env.STRICT_VALIDATION === 'true'
+      ? new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: false })
+      : new ValidationPipe(),
+  );
   app.useGlobalFilters(new HttpExceptionFilter());
 
   // For Lambda we do not call listen here; caller decides (HTTP server or adapter)
