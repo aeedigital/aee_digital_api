@@ -9,8 +9,7 @@
     ],
     "assets": [
       {
-        "include": "v2/regras/vendor/*.js",
-        "outDir": "dist/src"
+        "include": "v2/regras/vendor/*.js"
       }
     ],
     "watchAssets": true
