@@ -64,6 +64,15 @@ describe('EntregasService', () => {
     expect(alt.map((a: any) => [a.topicoId, a.origem, a.porUsuarioId])).toEqual([['centro', 'centro', 'p1']]);
   });
 
+  it('a revisão traz o contexto para o front desenhar (centro, regionais, períodos, entregas)', async () => {
+    const { servico, c1, r1, pres } = await montar();
+    const r: any = await servico.revisao(pres, c1.id);
+    expect(r.contexto.centro).toMatchObject({ id: c1.id, regionalId: r1.id });
+    expect(r.contexto.regionais.map((x: any) => x.nome)).toEqual(['R1', 'R2']);
+    expect(r.contexto.periodos).toEqual([{ ano: 2026, de: '2026-01-19', ate: '2026-12-31' }]);
+    expect(r.contexto.entregas.length).toBeGreaterThan(0);
+  });
+
   it('entregar duas vezes o mesmo ano dá 409 e não duplica', async () => {
     const { servico, store, c1, pres } = await montar();
     await confirmarTudo(servico, pres, c1.id);

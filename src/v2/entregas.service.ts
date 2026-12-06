@@ -91,8 +91,19 @@ export class EntregasService {
   // --- casos de uso -------------------------------------------------------
   async revisao(u: Usuario, centroId: string) {
     const centro = await this.conferirAcesso(u, centroId);
-    const s = executar(await this.entrada(centro), (A, e) => A.revisao.abrir(e, centro.id, this.hoje()));
-    return s.resultado;
+    const entrada = await this.entrada(centro);
+    const s = executar(entrada, (A, e) => A.revisao.abrir(e, centro.id, this.hoje()));
+    // tudo o que o front precisa para desenhar a revisão sem outras chamadas
+    const nomes = await this.regionais.findAll();
+    return {
+      ...s.resultado,
+      contexto: {
+        centro: entrada.centro,
+        regionais: nomes.map((r: any) => ({ id: r.id, nome: r.nomeRegional, pais: r.pais })),
+        periodos: entrada.periodos,
+        entregas: entrada.entregas,
+      },
+    };
   }
 
   async guardarEtapa(u: Usuario, centroId: string, grupoId: string, respostas: any, confirmar: boolean) {
