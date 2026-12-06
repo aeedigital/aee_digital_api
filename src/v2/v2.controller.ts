@@ -5,6 +5,8 @@ import { EntregasService } from './entregas.service';
 import { AnaliseDto, EditarTopicoDto, GuardarEtapaDto } from './dto/v2.dto';
 import { UsuarioAtual } from './usuario.decorator';
 import { Usuario } from '../auth/policy';
+import { Public } from '../auth/decorators';
+import { PublicoService } from './publico.service';
 
 @Controller('v2/centros/:id')
 export class V2Controller {
@@ -41,4 +43,14 @@ export class DadosController {
 
   @Get()
   base(@UsuarioAtual() u: Usuario, @Query() q: ConsultaPeriodoDto) { return this.dados.base(u, q.regionalId); }
+}
+
+// Lista de centros para o site público "encontrar centro": sem login, só leitura, sem dados de pessoas.
+@Controller('publico')
+export class PublicoController {
+  constructor(private readonly publico: PublicoService) {}
+
+  @Public()
+  @Get('centros')
+  centros() { return this.publico.listar(); }
 }

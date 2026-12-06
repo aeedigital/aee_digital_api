@@ -24,6 +24,13 @@ describe('API v2 ponta a ponta (memória)', () => {
     expect((await chamar('GET', '/centros')).statusCode).toBe(401);
   });
 
+  it('lista pública de centros abre sem token e não traz dados de pessoas', async () => {
+    const r = await chamar('GET', '/publico/centros');
+    expect(r.statusCode).toBe(200);
+    expect(Array.isArray(r.json())).toBe(true);
+    expect(JSON.stringify(r.json())).not.toMatch(/E-?MAIL|CELULAR|\"pass\"/i);
+  });
+
   it('login errado 401; token adulterado 401; corpo incompleto 400', async () => {
     expect((await chamar('POST', '/auth/login', { usuario: 'x', senha: 'y' })).statusCode).toBe(401);
     expect((await chamar('GET', '/v2/centros/x/revisao', undefined, 'lixo')).statusCode).toBe(401);
