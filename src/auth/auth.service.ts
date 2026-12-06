@@ -38,7 +38,8 @@ export class AuthService {
     this.throttle.ok(usuario);
     const escopo = pass.scopeId && pass.scopeId !== '*' ? pass.scopeId : undefined;
     const token = this.tokens.sign({ sub: pass.id, perfil, grupos: pass.groups, escopo });
-    await this.passes.update(pass.id, { lastLogged: new Date() });
+    // registrar o último acesso é um extra: se o banco estiver somente leitura, o login continua valendo
+    await this.passes.update(pass.id, { lastLogged: new Date() }).catch(() => undefined);
     return {
       token,
       expiraEm: new Date(Date.now() + VALIDADE_PADRAO_S * 1000).toISOString(),
