@@ -5,6 +5,9 @@ import { TokenService } from './token.service';
 import { LoginThrottle } from './login-throttle';
 import { PassesMemoryRepository } from '../infra/memory/passes.memory.repository';
 
+process.env.BCRYPT_COST = '4'; // testes rápidos; produção usa 12
+jest.setTimeout(20000);
+
 describe('AuthService', () => {
   let repo: PassesMemoryRepository;
   let passwords: PasswordService;

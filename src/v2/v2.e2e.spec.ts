@@ -1,5 +1,7 @@
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 
+process.env.BCRYPT_COST = '4';
+
 describe('API v2 ponta a ponta (memória)', () => {
   let app: NestFastifyApplication;
   beforeAll(async () => {
