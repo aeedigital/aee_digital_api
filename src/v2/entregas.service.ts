@@ -83,8 +83,11 @@ export class EntregasService {
       await this.store.adicionarAlteracoes(saida.alteracoes.map((a: any) => ({ ...a, porUsuarioId })));
     }
     const c = saida.centro;
-    if (c.nome !== centro.nomeCentro || c.apelido !== centro.nomeCurto || (c.regionalId || '') !== (centro.regional || '')) {
-      await this.centros.update(centro.id, { nomeCentro: c.nome, nomeCurto: c.apelido, regional: c.regionalId || centro.regional });
+    // a regional só muda se a nova existir; um id solto nas respostas nunca vira cadastro
+    const regionalExiste = !!c.regionalId && !!(await this.regionais.findById(c.regionalId).catch(() => null));
+    const regional = regionalExiste ? c.regionalId : centro.regional;
+    if (c.nome !== centro.nomeCentro || c.apelido !== centro.nomeCurto || (regional || '') !== (centro.regional || '')) {
+      await this.centros.update(centro.id, { nomeCentro: c.nome, nomeCurto: c.apelido, regional });
     }
   }
 
