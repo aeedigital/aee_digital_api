@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@
 import { DadosService } from './dados.service';
 import { ConsultaPeriodoDto } from './dto/v2.dto';
 import { EntregasService } from './entregas.service';
-import { EditarTopicoDto, GuardarEtapaDto } from './dto/v2.dto';
+import { AnaliseDto, EditarTopicoDto, GuardarEtapaDto } from './dto/v2.dto';
 import { UsuarioAtual } from './usuario.decorator';
 import { Usuario } from '../auth/policy';
 
@@ -24,6 +24,11 @@ export class V2Controller {
   @Patch('entrega')
   editar(@UsuarioAtual() u: Usuario, @Param('id') id: string, @Body() b: EditarTopicoDto) {
     return this.entregas.editarComoAdmin(u, id, b.topicoId, b.resposta);
+  }
+
+  @Post('analise')
+  analisar(@UsuarioAtual() u: Usuario, @Param('id') id: string, @Body() b: AnaliseDto) {
+    return this.entregas.analisar(u, id, b.situacao, b.frequente, b.ano);
   }
 
   @Get('alteracoes') alteracoes(@UsuarioAtual() u: Usuario, @Param('id') id: string) { return this.entregas.alteracoes(u, id); }

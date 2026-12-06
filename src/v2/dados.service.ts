@@ -32,6 +32,11 @@ export class DadosService {
       }));
     const dosCentros = new Set(centros.map((c: any) => c.id));
     const entregas = (await this.store.todasEntregas()).filter((e: any) => dosCentros.has(e.centroId));
+    // a situação do centro é a da última análise finalizada; sem análise, a que já estava cadastrada
+    for (const c of centros) {
+      const ultima = entregas.filter((e: any) => e.centroId === c.id && e.analise).sort((a: any, b: any) => b.ano - a.ano)[0];
+      if (ultima) c.status = ultima.analise.situacao;
+    }
     const periodos = (await this.cadastroInfo.findAll())
       .map((p: any) => ({ ano: Number(iso(p.endDate).slice(0, 4)), de: iso(p.startDate), ate: iso(p.endDate) }))
       .sort((a: any, b: any) => a.ano - b.ano);

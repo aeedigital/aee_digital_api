@@ -5,7 +5,7 @@ import {
   CADASTRO_INFO_REPOSITORY, CENTRO_REPOSITORY, REGIONAL_REPOSITORY,
 } from '../domain/repositories/repository.tokens';
 import { V2_STORE, V2Store } from './v2.store';
-import { CentroBase, Entrada, executar, Periodo, Saida } from './regras/regras';
+import { CentroBase, Entrada, executar, Periodo, regras, Saida } from './regras/regras';
 import { Usuario } from '../auth/policy';
 
 export const RELOGIO = Symbol('RELOGIO');
@@ -154,6 +154,24 @@ export class EntregasService {
     if (s.resultado.naoExiste) throw new BadRequestException('Tópico inexistente');
     if (s.resultado.ok) await this.gravar(centro, s, u.sub);
     return s.resultado;
+  }
+
+  // análise do coordenador regional (ou da administração) sobre a entrega do ano
+  async analisar(u: Usuario, centroId: string, situacao: string, frequente: string, ano?: number) {
+    const centro = await this.conferirAcesso(u, centroId, 'admin');
+    const opcoes = regras().OPCOES_COORDENADOR;
+    if (!opcoes.situacao.includes(situacao) || !opcoes.frequente.includes(frequente)) {
+      throw new BadRequestException('Situação ou frequência inválida');
+    }
+    const entregas = await this.store.entregasDoCentro(centro.id);
+    const periodos = await this.periodos();
+    const alvoAno = ano ?? periodos[periodos.length - 1]?.ano;
+    const alvo = entregas.find((e) => e.ano === alvoAno);
+    if (!alvo) throw new NotFoundException('Este centro ainda não entregou o cadastro');
+    if (alvo.analise) throw new ConflictException('A análise deste cadastro já foi finalizada');
+    alvo.analise = { situacao, frequente, finalizadaEm: this.hoje(), porUsuarioId: u.sub };
+    await this.store.salvarEntrega(alvo);
+    return { ok: true, analise: alvo.analise };
   }
 
   async alteracoes(u: Usuario, centroId: string) {

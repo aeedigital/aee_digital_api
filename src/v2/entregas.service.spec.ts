@@ -109,6 +109,19 @@ describe('EntregasService', () => {
     expect(alt[0]).toMatchObject({ topicoId: 'responsavel', origem: 'admin', porUsuarioId: 'a1' });
   });
 
+  it('análise: coordenador da regional finaliza uma vez; presidente não; valor inválido dá 400', async () => {
+    const { servico, store, c1, r1, pres } = await montar();
+    const coord: Usuario = { sub: 'k', perfil: 'coord_regional', grupos: ['coord_regional'], escopo: r1.id };
+    await expect(servico.analisar(coord, c1.id, 'Integrada', 'Sim')).rejects.toThrow(/ainda não entregou/);
+    await confirmarTudo(servico, pres, c1.id);
+    await servico.entregar(pres, c1.id);
+    await expect(servico.analisar(pres, c1.id, 'Integrada', 'Sim')).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(servico.analisar(coord, c1.id, 'Qualquer', 'Sim')).rejects.toThrow();
+    expect((await servico.analisar(coord, c1.id, 'Integrada', 'Sim')).ok).toBe(true);
+    await expect(servico.analisar(coord, c1.id, 'Integrada', 'Sim')).rejects.toBeInstanceOf(ConflictException);
+    expect((await store.entregasDoCentro(c1.id)).find((e) => e.ano === 2026).analise).toMatchObject({ situacao: 'Integrada', porUsuarioId: 'k' });
+  });
+
   it('etapa e tópico inexistentes dão 404/400, nunca 500', async () => {
     const { servico, c1, pres } = await montar();
     await expect(servico.guardarEtapa(pres, c1.id, 'nada', {}, true)).rejects.toThrow();
