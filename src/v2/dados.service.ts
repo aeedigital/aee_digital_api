@@ -37,6 +37,7 @@ export class DadosService {
       const ultima = entregas.filter((e: any) => e.centroId === c.id && e.analise).sort((a: any, b: any) => b.ano - a.ano)[0];
       if (ultima) c.status = ultima.analise.situacao;
     }
+    const alteracoes = (await this.store.todasAlteracoes()).filter((a: any) => dosCentros.has(a.centroId));
     const periodos = (await this.cadastroInfo.findAll())
       .map((p: any) => ({ ano: Number(iso(p.endDate).slice(0, 4)), de: iso(p.startDate), ate: iso(p.endDate) }))
       .sort((a: any, b: any) => a.ano - b.ano);
@@ -45,6 +46,7 @@ export class DadosService {
       regionais: regs.map((r: any) => ({ id: r.id, nome: r.nomeRegional, pais: r.pais, coordenador: r.coordenadorId })),
       periodos,
       entregas,
+      alteracoes,
     };
   }
 }

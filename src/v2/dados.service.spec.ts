@@ -16,7 +16,7 @@ async function montar() {
   const c2 = await centros.create({ nomeCentro: 'B', nomeCurto: 'B', regional: r2.id } as any);
   await info.create({ startDate: '19/01/2026', endDate: '13/04/2026', formId: 'f', isActive: true } as any);
   for (const c of [c1, c2]) await store.salvarEntrega({ centroId: c.id, ano: 2026, entregueEm: '2026-02-01', respostas: {} });
-  return { dados: new DadosService(store, centros, regionais, info), r1, r2, c1, c2 };
+  return { dados: new DadosService(store, centros, regionais, info), store, r1, r2, c1, c2 };
 }
 
 describe('DadosService', () => {
@@ -35,6 +35,14 @@ describe('DadosService', () => {
     expect(b.regionais.map((r: any) => r.id)).toEqual([r1.id]);
     expect(b.centros).toHaveLength(1);
   });
+  it('as alterações vêm só dos centros que a pessoa enxerga', async () => {
+    const { dados, store, r1, c1, c2 } = await montar();
+    await store.adicionarAlteracoes([{ centroId: c1.id, topicoId: 'centro', em: '2026-03-01', antes: {}, depois: {}, origem: 'admin' },
+      { centroId: c2.id, topicoId: 'centro', em: '2026-03-01', antes: {}, depois: {}, origem: 'admin' }]);
+    const k: any = { sub: 'k', perfil: 'coord_regional', grupos: ['coord_regional'], escopo: r1.id };
+    expect((await dados.base(k)).alteracoes.map((a: any) => a.centroId)).toEqual([c1.id]);
+  });
+
   it('presidente não acessa o painel; períodos vêm em ISO', async () => {
     const { dados } = await montar();
     await expect(dados.base({ sub: 'p', perfil: 'presidente', grupos: [], escopo: 'c' } as any)).rejects.toBeInstanceOf(ForbiddenException);

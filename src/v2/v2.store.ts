@@ -9,6 +9,7 @@ export interface V2Store {
   adicionarAlteracoes(lista: any[]): Promise<void>;
   alteracoesDoCentro(centroId: string): Promise<any[]>;
   todasEntregas(filtro?: { ano?: number }): Promise<any[]>;
+  todasAlteracoes(): Promise<any[]>;
 }
 
 export class MemoryV2Store implements V2Store {
@@ -24,6 +25,7 @@ export class MemoryV2Store implements V2Store {
   async apagarRascunho(c: string) { this.rascunhos.delete(c); }
   async adicionarAlteracoes(l: any[]) { this.alteracoes.push(...this.copia(l)); }
   async alteracoesDoCentro(c: string) { return this.copia(this.alteracoes.filter((a) => a.centroId === c)); }
+  async todasAlteracoes() { return this.copia(this.alteracoes); }
   async todasEntregas(f?: { ano?: number }) {
     return this.copia([...this.entregas.values()].filter((e) => !f?.ano || e.ano === f.ano));
   }

@@ -40,6 +40,9 @@ export class MongoV2Store implements V2Store {
   async alteracoesDoCentro(centroId: string) {
     return (await this.alteracoes.find({ centroId }).sort({ em: 1, _id: 1 }).lean()).map(limpo);
   }
+  async todasAlteracoes() {
+    return (await this.alteracoes.find({}).sort({ em: 1, _id: 1 }).lean()).map(limpo);
+  }
   async todasEntregas(f?: { ano?: number }) {
     return (await this.entregas.find(f?.ano ? { ano: f.ano } : {}).lean()).map(limpo);
   }
