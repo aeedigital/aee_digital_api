@@ -32,6 +32,8 @@ const ADDRESS_FIELD_BY_LABEL: Record<string, CentroAddressProfileField> = {
   BAIRRO: 'bairro',
   CIDADE: 'cidade',
   ESTADO: 'estado',
+  UF: 'estado',
+  'UNIDADE FEDERATIVA': 'estado',
   PAIS: 'pais',
 };
 

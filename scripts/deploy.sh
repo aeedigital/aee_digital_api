@@ -174,14 +174,18 @@ build_artifact() {
 }
 
 create_plan() {
-  local plan_dir plan_timestamp refresh_value api_version_alias worker_version_alias api_plan_version worker_plan_version
+  local plan_dir plan_timestamp refresh_value promote_deployed_version api_version_alias worker_version_alias api_plan_version worker_plan_version
   local -a version_args
   plan_dir="$(mktemp -d "${TMPDIR:-/tmp}/aee-digital-api-plan.XXXXXX")"
   chmod 700 "$plan_dir"
   plan_timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
   PLAN_FILE="$plan_dir/${TARGET}-${plan_timestamp}.tfplan"
   refresh_value="false"
+  promote_deployed_version="false"
   [[ "$ENABLE_REFRESH" == "true" ]] && refresh_value="true"
+  if [[ "$TARGET" == "promotion" && "$ENABLE_REFRESH" == "true" ]]; then
+    promote_deployed_version="true"
+  fi
 
   api_version_alias="live"
   worker_version_alias="live"
@@ -232,6 +236,7 @@ create_plan() {
     -var-file="terraform.tfvars" \
     "${version_args[@]}" \
     -var="summary_center_refresh_enabled=$refresh_value" \
+    -var="promote_deployed_version=$promote_deployed_version" \
     -out="$PLAN_FILE" 2>&1 |
     redact_sensitive_values
 

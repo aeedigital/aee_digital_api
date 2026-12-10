@@ -86,6 +86,42 @@
   - Repositório: `src/infra/mongo/centros.mongo.repository.ts`
   - Repositório: `scripts/geocode-centros.mjs`
 
+### R9. Manter segredos runtime no AWS Systems Manager Parameter Store
+
+- **Decision**: Armazenar `MONGODB_URI`, `LOCATION_UPDATE_TOKEN`, `GEOAPIFY_API_KEY` e quaisquer outros segredos encontrados na configuração da Lambda como parâmetros `SecureString`, em `/${project}/${environment}/<NOME>`, criptografados com a chave gerenciada pela AWS `alias/aws/ssm`. A API e o worker leem apenas seus parâmetros necessários no cold start, com `WithDecryption`, e mantêm os valores em cache no ambiente de execução. Terraform configura nomes e permissões, mas nunca recebe os valores. A criação e rotação dos valores usa um fluxo bootstrap protegido, fora do Terraform state.
+- **Rationale**: O URI Mongo atualmente possui um fallback no módulo da aplicação e valores secretos/configuração sensível aparecem em arquivos de ambiente/Terraform. A leitura em runtime evita persistir segredos no state ou em configurações de Lambda. `SecureString` usa KMS para criptografia em repouso. A falha de leitura ou ausência de parâmetro obrigatório deve impedir o startup, em vez de usar um fallback silencioso.
+- **Alternatives considered**:
+  - Resolver SecureString com Terraform e injetar os valores em variáveis da Lambda: rejeitado porque os valores acabam no Terraform state e na configuração da função.
+  - Manter segredos em `.env.example` ou `terraform.tfvars`: rejeitado; exemplos devem conter somente placeholders e valores locais ficam em arquivos não versionados.
+  - Ler SSM em cada requisição: rejeitado por latência e chamadas repetidas; a cache por ambiente de execução combina com a inicialização da Lambda. A rotação deve forçar reciclagem dos ambientes após atualizar os parâmetros.
+- **Parameter scope**: API requer `MONGODB_URI` e `LOCATION_UPDATE_TOKEN`; worker requer `MONGODB_URI` e `GEOAPIFY_API_KEY`. Auditar `lambda_env` e demais consumidores para incluir qualquer outro segredo runtime, sem registrar valores no inventário.
+- **IAM**: Conceder `ssm:GetParameter`/`ssm:GetParameters` apenas para os ARNs de parâmetros do ambiente/função e `kms:Decrypt` somente para a chave `alias/aws/ssm`, com condição de uso via Systems Manager quando suportada. O script de bootstrap não deve imprimir valores nem colocá-los em argumentos de linha de comando.
+- **Local development**: Quando `PARAMETER_ENVIRONMENT` não estiver definido, continuar permitindo configuração por `.env` não versionado. Testes e modo Memory não devem contactar AWS.
+- **Sources**:
+  - [Systems Manager Parameter Store SecureString](https://docs.aws.amazon.com/systems-manager/latest/userguide/secure-string-parameter-kms-encryption.html)
+  - [Systems Manager Parameter Store access control](https://docs.aws.amazon.com/systems-manager/latest/userguide/sysman-paramstore-access.html)
+  - Repositório: `src/app.module.ts`, `.env.example`, `infra/terraform.tfvars`, `infra/main.tf`
+
+### R10. Testar isoladamente e publicar por etapas na conta existente
+
+- **Decision**: Não criar uma nova conta nem um novo ambiente AWS. Executar testes automatizados com repos Memory e clientes SSM/SNS/SQS/Geoapify mockados; validar no AWS existente apenas com checks de leitura antes da ativação. Publicar versões candidatas sem mover os aliases `live`, manter a publicação SNS e o event source mapping desabilitados por padrão, e exigir aprovação operacional explícita para promover e habilitar o fluxo.
+- **Rationale**: O repositório não possui um stage AWS separado e `scripts/deploy.sh` atualmente chama `terraform apply -auto-approve` no ambiente existente. O modo candidato permite verificar configuração e saúde sem processar mensagens reais; uma ativação controlada usa somente summaries novas que chegarem naturalmente, sem inserir dados sintéticos ou fazer backfill.
+- **Test stages**:
+  1. Jest unit/e2e com Memory e mocks para validação de regras e falhas.
+  2. Build e validação Terraform (`fmt`, `init -backend=false`, `validate`).
+  3. `terraform plan` revisado antes de qualquer alteração AWS; não guardar planos no repositório ou publicar valores secretos em logs.
+  4. No ambiente existente, usar `ssm describe-parameters` para checar nomes/tipos (sem chamar `GetParameter`), além de ler policy/assinatura SNS-SQS, aliases e estado do event source mapping. Invocar a versão candidata do worker somente com evento inválido de validação, sem escrita no Mongo ou chamada de geocodificação.
+  5. Após aprovação, habilitar publicação e consumo; acompanhar summaries naturais, erros, backlog e DLQ. Não criar summary de teste em produção.
+- **Deployment stages**: Ler as versões atuais dos aliases `live` e fixá-las como inputs obrigatórios antes da primeira alteração Terraform; provisionar parâmetros/roles; adicionar infraestrutura com flags desligadas; publicar candidatas e executar checks read-only; revisar plano final; promover aliases e habilitar SNS/SQS em etapa explícita; monitorar; manter rollback para aliases anteriores e flags desligadas.
+- **Rollback**: Desabilitar publicação e event source mapping, restaurar aliases anteriores e preservar mensagens SQS para análise/replay. Não apagar mensagens automaticamente.
+- **Alternatives considered**:
+  - Criar uma conta/stage AWS separado: rejeitado pelo escopo solicitado; os testes de lógica ficam locais e a ativação na conta existente é controlada por gates.
+  - Executar `terraform apply -auto-approve` e testar depois: rejeitado porque promove código/infra sem revisão ou janela segura de rollback.
+  - Gerar summaries artificiais no banco de produção: rejeitado para evitar dados de teste e mutações não necessárias; o primeiro evento real após ativação funciona como observação do fluxo.
+- **Sources**:
+  - Repositório: `scripts/deploy.sh` (deploy atual executa `terraform apply -auto-approve`)
+  - Repositório: `infra/main.tf` (alias `live` acompanha a versão publicada)
+
 ## Contexto encontrado no repositório
 
 - `SummaryAppService.create` persiste uma snapshot, deriva `attendance` e `publicationAuthorized`, e em seguida publica um evento de dashboard por SQS.

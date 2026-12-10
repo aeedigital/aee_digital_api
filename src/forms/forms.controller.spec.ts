@@ -71,6 +71,54 @@ describe('FormsController', () => {
     });
   });
 
+  it('returns populated question groups in the public uppercase format', async () => {
+    service.findOne.mockResolvedValue({
+      id: 'f1',
+      name: 'Form 1',
+      version: 1,
+      createdBy: 'user',
+      pages: [
+        {
+          name: 'Page',
+          quizes: [
+            {
+              category: 'Cadastro',
+              questions: [
+                {
+                  isMultiple: false,
+                  group: [
+                    {
+                      id: 'q1',
+                      question: 'Nome',
+                      answerType: 'String',
+                      isRequired: true,
+                      isMultiple: false,
+                      presetValues: [],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    const response = await controller.findOne('f1');
+
+    expect(
+      response.PAGES[0].QUIZES[0].QUESTIONS[0].GROUP[0],
+    ).toEqual({
+      _id: 'q1',
+      QUESTION: 'Nome',
+      ANSWER_TYPE: 'String',
+      IS_REQUIRED: true,
+      IS_MULTIPLE: false,
+      PRESET_VALUES: [],
+      ROLE: undefined,
+    });
+  });
+
   it('maps a partial update without clearing pages', async () => {
     service.update.mockResolvedValue({ id: 'f1', version: 2 });
 

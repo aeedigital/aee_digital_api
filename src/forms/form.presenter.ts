@@ -1,5 +1,20 @@
-import { Form } from '../domain/entities/form';
+import { Form, FormQuestionGroup } from '../domain/entities/form';
 import { toBrazilTimestamp } from '../base/date-timezone.helper';
+import { toQuestionResponse } from '../questions/question.presenter';
+
+function toFormQuestionResponse(group: string | FormQuestionGroup) {
+  if (typeof group === 'string') return group;
+
+  return toQuestionResponse({
+    id: group.id,
+    question: group.question || '',
+    answerType: group.answerType || 'String',
+    isRequired: group.isRequired ?? false,
+    isMultiple: group.isMultiple ?? false,
+    presetValues: group.presetValues || [],
+    role: group.role,
+  });
+}
 
 export function toFormResponse(form: Form) {
   return {
@@ -13,12 +28,8 @@ export function toFormResponse(form: Form) {
       QUIZES: (page.quizes || []).map((quiz: any) => ({
         CATEGORY: quiz.category,
         QUESTIONS: (quiz.questions || []).map((question: any) => ({
-          GROUP: question.group,
+          GROUP: (question.group || []).map(toFormQuestionResponse),
           IS_MULTIPLE: question.isMultiple,
-          // Se a questão já veio populada com campos do Mongo, preservamos
-          ...(Array.isArray(question.group) && question.group[0]?.QUESTION
-            ? {}
-            : {}),
         })),
       })),
     })),

@@ -7,6 +7,9 @@ import { GeocodingService } from '../centros/geocoding.service';
 import { SummaryCentroRefreshService } from './summary-centro-refresh.service';
 
 const addressQuestionId = 'address-question';
+const cepQuestionId = 'cep-question';
+const cityQuestionId = 'city-question';
+const ufQuestionId = 'uf-question';
 const phoneQuestionId = '61df432fdf23b90014a944b0';
 const siteQuestionId = '61df432fdf23b90014a944b3';
 const authorizationQuestionId = '659467a52f490be057cc4341';
@@ -89,12 +92,36 @@ function createSummary(
                       order: 0,
                     },
                     {
+                      questionId: cepQuestionId,
+                      label: 'CEP',
+                      answerType: 'String',
+                      isRequired: false,
+                      presetValues: [],
+                      order: 1,
+                    },
+                    {
+                      questionId: cityQuestionId,
+                      label: 'Cidade',
+                      answerType: 'String',
+                      isRequired: false,
+                      presetValues: [],
+                      order: 2,
+                    },
+                    {
+                      questionId: ufQuestionId,
+                      label: 'UF',
+                      answerType: 'String',
+                      isRequired: false,
+                      presetValues: [],
+                      order: 3,
+                    },
+                    {
                       questionId: phoneQuestionId,
                       label: 'Telefone',
                       answerType: 'String',
                       isRequired: false,
                       presetValues: [],
-                      order: 1,
+                      order: 4,
                     },
                     {
                       questionId: siteQuestionId,
@@ -102,7 +129,7 @@ function createSummary(
                       answerType: 'String',
                       isRequired: false,
                       presetValues: [],
-                      order: 2,
+                      order: 5,
                     },
                     {
                       questionId: authorizationQuestionId,
@@ -110,7 +137,7 @@ function createSummary(
                       answerType: 'Boolean',
                       isRequired: false,
                       presetValues: [],
-                      order: 3,
+                      order: 6,
                     },
                   ],
                   occurrences: [
@@ -277,6 +304,29 @@ describe('SummaryCentroRefreshService', () => {
         updatedAt: summary.updatedAt,
       }),
       expect.any(Object),
+    );
+  });
+
+  it('maps address questions and UF into the center profile', async () => {
+    const summary = createSummary([
+      { questionId: addressQuestionId, rawValue: 'Rua Nova, 123' },
+      { questionId: cepQuestionId, rawValue: '01234-567' },
+      { questionId: cityQuestionId, rawValue: 'São Paulo' },
+      { questionId: ufQuestionId, rawValue: 'SP' },
+    ]);
+    summaryRepository.findLatestByCentroIds.mockResolvedValue([summary]);
+
+    await service.refresh('c1');
+
+    expect(centroRepository.applySummaryProfileIfNewer).toHaveBeenCalledWith(
+      'c1',
+      expect.any(Object),
+      expect.objectContaining({
+        endereco: 'Rua Nova, 123',
+        cep: '01234-567',
+        cidade: 'São Paulo',
+        estado: 'SP',
+      }),
     );
   });
 

@@ -59,6 +59,12 @@ variable "api_live_version" {
   }
 }
 
+variable "promote_deployed_version" {
+  description = "Point live aliases to the Lambda versions published by this apply"
+  type        = bool
+  default     = false
+}
+
 variable "worker_live_version" {
   description = "Currently served worker version; null only before its first deployment"
   type        = string

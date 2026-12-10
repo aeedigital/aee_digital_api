@@ -159,6 +159,7 @@ test('plan mode uses Terraform plan without resource mutations', (t) => {
   assert.match(planCommand, /-var=api_live_version=1/);
   assert.match(planCommand, /-var=worker_live_version=1/);
   assert.match(planCommand, /-var=summary_center_refresh_enabled=false/);
+  assert.match(planCommand, /-var=promote_deployed_version=false/);
   assert.equal(
     commands.some((command) => /aws .*lambda (publish-version|update-alias)/.test(command)),
     false,
@@ -179,7 +180,7 @@ test('first worker plan allows no existing worker alias but pins the live API', 
   assert.doesNotMatch(planCommand, /-var=worker_live_version=/);
 });
 
-test('promotion plans pin both live aliases to candidate versions', (t) => {
+test('activation promotion targets the versions published by the apply', (t) => {
   const harness = createHarness(t);
   const result = harness.run([
     'plan',
@@ -195,6 +196,21 @@ test('promotion plans pin both live aliases to candidate versions', (t) => {
   assert.match(planCommand, /-var=api_live_version=2/);
   assert.match(planCommand, /-var=worker_live_version=2/);
   assert.match(planCommand, /-var=summary_center_refresh_enabled=true/);
+  assert.match(planCommand, /-var=promote_deployed_version=true/);
+});
+
+test('code-only promotion keeps live aliases pinned to tested candidates', (t) => {
+  const harness = createHarness(t);
+  const result = harness.run(['plan', '--target', 'promotion']);
+  const planCommand = harness
+    .log()
+    .find((command) => command.startsWith('terraform plan'));
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(planCommand, /-var=api_live_version=2/);
+  assert.match(planCommand, /-var=worker_live_version=2/);
+  assert.match(planCommand, /-var=summary_center_refresh_enabled=false/);
+  assert.match(planCommand, /-var=promote_deployed_version=false/);
 });
 
 test('apply requires explicit confirmation and the approved AWS account', (t) => {

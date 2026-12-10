@@ -292,6 +292,45 @@ describe('Mongo repositories mappings', () => {
     const repo = new TestRepo(model as any, createCacheStub());
     expect(repo.mapDomain({ _id: 'f1', NAME: 'F', VERSION: 1, CREATEDBY: 'u', PAGES: [] }))
       .toEqual(expect.objectContaining({ id: 'f1', name: 'F', version: 1, createdBy: 'u' }));
+    const mappedForm = repo.mapDomain({
+      _id: 'f1',
+      NAME: 'F',
+      VERSION: 1,
+      CREATEDBY: 'u',
+      PAGES: [{
+        NAME: 'Cadastro',
+        QUIZES: [{
+          CATEGORY: 'Cadastro',
+          QUESTIONS: [{
+            GROUP: [{
+              _id: 'q1',
+              QUESTION: 'Endereço',
+              ANSWER_TYPE: 'String',
+              IS_REQUIRED: true,
+              IS_MULTIPLE: 'false',
+              PRESET_VALUES: ['Rua'],
+              ROLE: 'Cadastro',
+            }],
+            IS_MULTIPLE: false,
+          }, {
+            GROUP: ['q2'],
+            IS_MULTIPLE: false,
+          }],
+        }],
+      }],
+    });
+    expect(mappedForm.pages[0].quizes[0].questions.map((group) => group.group)).toEqual([
+      [{
+        id: 'q1',
+        question: 'Endereço',
+        answerType: 'String',
+        isRequired: true,
+        isMultiple: 'false',
+        presetValues: ['Rua'],
+        role: 'Cadastro',
+      }],
+      [{ id: 'q2' }],
+    ]);
     expect(repo.mapFilter({ name: 'F' })).toEqual({ NAME: 'F' });
     expect(repo.mapPersist({ name: 'F' })).toEqual({ NAME: 'F' });
     await repo.update('f1', { name: 'F2' });

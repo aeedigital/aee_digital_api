@@ -102,7 +102,7 @@ resource "aws_lambda_alias" "summary_center_refresh_worker_live" {
   name             = "live"
   description      = "Versao aprovada do worker de sincronizacao"
   function_name    = aws_lambda_function.summary_center_refresh_worker.function_name
-  function_version = var.worker_live_version == null ? aws_lambda_function.summary_center_refresh_worker.version : var.worker_live_version
+  function_version = var.promote_deployed_version || var.worker_live_version == null ? aws_lambda_function.summary_center_refresh_worker.version : var.worker_live_version
 }
 
 resource "aws_lambda_alias" "summary_center_refresh_worker_candidate" {

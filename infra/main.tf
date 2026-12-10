@@ -128,7 +128,7 @@ resource "aws_lambda_alias" "live" {
   name             = "live"
   description      = "Versao imutavel atualmente exposta em producao"
   function_name    = aws_lambda_function.api.function_name
-  function_version = var.api_live_version
+  function_version = var.promote_deployed_version ? aws_lambda_function.api.version : var.api_live_version
 }
 
 resource "aws_lambda_alias" "candidate" {
