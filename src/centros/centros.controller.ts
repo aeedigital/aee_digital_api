@@ -138,9 +138,13 @@ export class CentrosController {
   @Get()
   findAll(@Query(ValidationPipe) filterDto: FilterDto): Promise<any[]> {
     return this.service
-      .findAll(this.toFilter(filterDto), {
-        includeAttendance: filterDto.include === 'atendimento',
-      })
+      .findAll(
+        {
+          ...this.toFilter(filterDto),
+          ...(filterDto.includeInactive === 'true' ? { includeInactive: true } : {}),
+        },
+        { includeAttendance: filterDto.include === 'atendimento' },
+      )
       .then((items) => items.map(toCentroResponse));
   }
 

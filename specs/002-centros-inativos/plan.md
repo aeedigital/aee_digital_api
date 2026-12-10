@@ -11,7 +11,7 @@ Persistir o status cadastral como `status` no domínio e `STATUS` no MongoDB. At
 ## Desenho técnico
 
 - **Domínio e persistência.** Estender a entidade de centro, o schema Mongo e o mapeamento do repositório. Usar o mesmo valor inicial no fluxo de criação dos dois drivers. A leitura deve tolerar documentos legados durante a transição.
-- **Centros existentes.** Preparar uma atualização idempotente em MongoDB com condição de ausência de `STATUS` na própria escrita. Validar a execução e a reexecução em uma instância de teste. Quando houver registros legados carregados em Memory, inicializar apenas os que estiverem sem status.
+- **Centros existentes.** Preparar uma atualização idempotente em MongoDB com condição de ausência de `STATUS` na própria escrita. Validar a execução e a reexecução em uma instância de teste. Memory começa vazio e persiste o status durante a criação.
 - **Contrato HTTP.** Preservar os DTOs públicos, as respostas e a visibilidade nas consultas nesta etapa. Alterações cadastrais normais devem preservar o status armazenado.
 - **Verificação.** Cobrir criação, leitura de legados, inicialização repetida, preservação de status preenchidos e compatibilidade HTTP. Rodar Jest focado e build.
 
@@ -33,4 +33,4 @@ Persistir o status cadastral como `status` no domínio e `STATUS` no MongoDB. At
 | US2 e RF-03 a RF-05 — histórico autorizado, cache e indicadores | Definir identidade, permissão e escopo antes de implementar `includeInactive`. Confirmar a política de população dos indicadores antes de alterar relatórios. |
 | US3 e RF-07 — conciliação e atualização em lote | Receber o Excel, confirmar seus valores e conciliar as linhas com IDs persistidos. Prever simulação, aplicação condicional, auditoria e reversão. |
 
-`research.md`, `data-model.md`, `quickstart.md` e `contracts/http-behavior.md` descrevem o desenho anterior da entrega completa. Revisar esses artefatos à luz da spec antes de executar as etapas posteriores.
+O [modelo de dados](data-model.md) e o [guia de validação](quickstart.md) documentam a entrega atual. A [pesquisa](research.md) e o [contrato HTTP](contracts/http-behavior.md) registram as decisões e dependências das etapas posteriores.

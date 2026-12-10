@@ -1,6 +1,7 @@
+import { CentroVisibilityDto } from '../../base/dto/centro-visibility.dto';
 import { IsOptional, IsString, IsNumberString } from 'class-validator';
 
-export class CentrosWithAnswersQueryDto {
+export class CentrosWithAnswersQueryDto extends CentroVisibilityDto {
   @IsOptional()
   @IsString()
   dateFrom?: string;

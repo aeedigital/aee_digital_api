@@ -2,9 +2,9 @@
 
 ## Persistência da situação cadastral
 
-- **Decision**: Adicionar `situacaoCadastral` opcional ao domínio `Centro`, persistido em `SITUACAO_CADASTRAL`; valores normalizados `ATIVA`, `DESFILIADA`, `ENCERRADA`. Ausência e `ATIVA` são visíveis.
-- **Rationale**: O repositório já converte campos UPPERCASE para camelCase e os documentos legados não podem desaparecer por falta do novo campo. Evitar reaproveitar `STATUS`, que já identifica estado de geocodificação em `LOCALIZACAO.STATUS`.
-- **Alternatives considered**: Exclusão lógica genérica (`STATUS`) rejeitada por colisão semântica; exclusão física rejeitada por requisito de manter IDs e vínculos.
+O campo opcional `status` no domínio mapeia para `STATUS` no documento de centro. O schema Mongo já declara esse campo cadastral. O status geográfico permanece em `LOCALIZACAO.STATUS`.
+
+Novos centros sem classificação recebem `PENDENTE`. A inicialização Mongo atualiza somente documentos sem `STATUS`. As decisões de consulta e de lote abaixo se aplicam às etapas posteriores.
 
 ## Autorização e escopo para histórico
 
@@ -37,4 +37,4 @@
 - **Decision**: Separar simulação read-only, aplicação condicionada ao valor atual e reversão condicionada ao estado aplicado. Registrar por ID o valor anterior (incluindo campo ausente), pretendido, hash/versão de origem, horário e resultado.
 - **Rationale**: A spec requer idempotência, detecção de concorrência e reversão sem sobrescrever alterações posteriores.
 - **Alternatives considered**: Atualização em massa incondicional rejeitada por sobrescrever mudanças concorrentes; guardar somente nomes rejeitado por identidade ambígua.
-- **Open decision**: Correspondência dos cinco candidatos a IDs persistidos permanece pendente; exigir relatório de simulação revisado.
+- **Open decision**: Aguardar o Excel para confirmar os status e a correspondência com IDs persistidos. Revisar o relatório de simulação antes da aplicação.

@@ -6,6 +6,7 @@ import {
 import {
   Centro,
   CentroLocation,
+  PENDING_CENTRO_STATUS,
   SummarySourceVersion,
 } from '../../domain/entities/centro';
 import {
@@ -17,6 +18,7 @@ import {
   isSummarySourceVersionNewer,
   UpdateCentroInput,
 } from '../../domain/repositories/centro.repository';
+import { isInactiveCentroStatus } from '../../domain/entities/centro-status';
 import { BaseMemoryRepository } from './base.memory.repository';
 
 @Injectable()
@@ -54,6 +56,18 @@ export class CentrosMemoryRepository
     const versioned = { ...updated, summarySourceVersion: sourceVersion };
     this.store.set(id, versioned);
     return true;
+  }
+
+  create(data: CreateCentroInput): Promise<Centro> {
+    return super.create({ ...data, status: data.status ?? PENDING_CENTRO_STATUS });
+  }
+
+  protected matchesFilter(centro: Centro, filter: CentroFilter = {}): boolean {
+    const { includeInactive, ...fields } = filter;
+    return (
+      (includeInactive !== false || !isInactiveCentroStatus(centro.status)) &&
+      super.matchesFilter(centro, fields)
+    );
   }
 
   async saveLocation(

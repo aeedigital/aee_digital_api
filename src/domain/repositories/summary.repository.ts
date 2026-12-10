@@ -19,6 +19,7 @@ export type SummaryFilter = {
 };
 
 export type SummaryStatsParams = {
+  includeInactive?: boolean;
   dateFrom: Date;
   dateTo: Date;
   status?: string[];

@@ -7,9 +7,9 @@ Cadastro persistente com identidade `id` imutável. Estender a entidade de domí
 | Campo | Tipo | Persistência | Regras |
 |---|---|---|---|
 | `id` | string | `_id` | Mantido durante inativação e reversão. |
-| `situacaoCadastral` | enum opcional | `SITUACAO_CADASTRAL` | `ATIVA`, `DESFILIADA`, `ENCERRADA`; ausente em documentos legados equivale a visível. |
+| `status` | string opcional | `STATUS` | `PENDENTE` para centros sem classificação confirmada. Preserva valores já gravados e tolera a ausência do campo durante a transição. |
 
-Visibilidade padrão: `situacaoCadastral` ausente ou `ATIVA`. Visibilidade histórica: todos os valores, somente após autorização e dentro do escopo. Transições cadastrais não apagam nem recriam documentos.
+A primeira etapa preserva a visibilidade atual. Nas etapas seguintes, a consulta padrão mantém centros ativos, pendentes e legados sem status visíveis. O acesso histórico exige autorização e escopo. Transições cadastrais preservam os documentos e seus IDs.
 
 ## Summary e Answer
 
@@ -25,7 +25,7 @@ Registro de auditoria por linha/candidato, em armazenamento de controle ou artef
 | `matchCandidates` | IDs candidatos e atributos usados no cruzamento. |
 | `centroId` | ID somente quando a correspondência é única. |
 | `previousSituation` | Valor anterior; precisa distinguir campo ausente de valor explícito. |
-| `proposedSituation` | `DESFILIADA` ou `ENCERRADA` da linha conciliada. |
+| `proposedSituation` | Status informado na linha conciliada do Excel. |
 | `appliedAt` / `result` | Idempotência e auditoria da aplicação. |
 | `expectedCurrentSituation` | Condição compare-and-set para detectar concorrência. |
 

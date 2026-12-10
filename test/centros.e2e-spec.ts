@@ -81,6 +81,34 @@ describe('CentrosController (e2e)', () => {
       .expect(201);
   });
 
+  it('keeps pending and legacy centers visible with the same response contract', async () => {
+    service.findAll.mockResolvedValue([
+      { id: 'pending', status: 'PENDENTE' },
+      { id: 'legacy' },
+    ]);
+
+    const { body } = await request(app.getHttpServer()).get('/centros').expect(200);
+    expect(body.map((centro: { _id: string }) => centro._id)).toEqual([
+      'pending',
+      'legacy',
+    ]);
+    expect(body[0]).not.toHaveProperty('STATUS');
+    expect(body[1]).not.toHaveProperty('STATUS');
+  });
+
+  it('forwards includeInactive=true and rejects invalid values', async () => {
+    service.findAll.mockResolvedValue([]);
+    await request(app.getHttpServer()).get('/centros?includeInactive=true').expect(200);
+    expect(service.findAll).toHaveBeenCalledWith(
+      { includeInactive: true },
+      { includeAttendance: false },
+    );
+    await request(app.getHttpServer()).get('/centros?includeInactive=bad').expect(400);
+    await request(app.getHttpServer())
+      .get('/centros?includeInactive=true&includeInactive=false')
+      .expect(400);
+  });
+
   it('lists centros with latitude and longitude', () => {
     service.findAll.mockResolvedValue([
       {

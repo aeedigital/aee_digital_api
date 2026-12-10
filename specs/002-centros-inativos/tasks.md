@@ -10,20 +10,20 @@ description: "Tarefas para persistir o status temporário dos centros"
 
 ## Fase 1 — Modelo e persistência
 
-- [ ] T001 Definir o campo de domínio `status` e o valor temporário `PENDENTE` em `src/domain/entities/centro.ts`, considerando registros legados sem o campo.
-- [ ] T002 [P] Mapear `STATUS` no schema e no repositório em `src/centros/schemas/centro.schema.ts` e `src/infra/mongo/centros.mongo.repository.ts`. Cobrir leitura, escrita e preservação em atualizações parciais em `src/infra/mongo/centros.mongo.repository.spec.ts`.
-- [ ] T003 [P] Inicializar o status dos registros legados carregados em Memory, quando houver, em `src/infra/memory/centros.memory.repository.ts` e cobrir a preservação dos valores já definidos em `src/infra/memory/centros.memory.repository.spec.ts`.
-- [ ] T004 [P] Aplicar `PENDENTE` na criação quando faltar status em `src/application/centros/centros.service.ts` e verificar a criação com e sem status informado internamente em `src/application/centros/centros.service.spec.ts`.
+- [X] T001 Definir o campo de domínio `status` e o valor temporário `PENDENTE` em `src/domain/entities/centro.ts`, considerando registros legados sem o campo.
+- [X] T002 [P] Mapear `STATUS` no schema e no repositório em `src/centros/schemas/centro.schema.ts` e `src/infra/mongo/centros.mongo.repository.ts`. Cobrir leitura, escrita e preservação em atualizações parciais em `src/infra/mongo/repositories.spec.ts` e no teste de integração T006.
+- [X] T003 [P] Aplicar o status inicial no fluxo de criação do repositório Memory em `src/infra/memory/centros.memory.repository.ts` e cobrir a preservação dos valores já definidos em `src/infra/memory/centros.memory.repository.spec.ts`.
+- [X] T004 [P] Aplicar `PENDENTE` na criação quando faltar status em `src/application/centros/centros.service.ts` e verificar a criação com e sem status informado internamente em `src/application/centros/centros.service.spec.ts`.
 
 ## Fase 2 — Inicialização dos centros existentes
 
-- [ ] T005 Preparar a atualização idempotente de centros Mongo sem `STATUS` em `scripts/backfill-centro-status.ts`. Restringir a atualização ao campo de status e condicionar a escrita à ausência do campo.
-- [ ] T006 Verificar a primeira execução e a reexecução em Mongo de teste. Cobrir registros sem status e com status preenchido, preservando IDs e demais dados, em `scripts/backfill-centro-status.spec.ts`.
+- [X] T005 Preparar a atualização idempotente de centros Mongo sem `STATUS` em `scripts/backfill-centro-status.ts`. Restringir a atualização ao campo de status e condicionar a escrita à ausência do campo.
+- [X] T006 Verificar a primeira execução e a reexecução em Mongo de teste. Cobrir registros sem status e com status preenchido, preservando IDs e demais dados, em `scripts/backfill-centro-status.spec.ts`.
 
 ## Fase 3 — Verificação
 
-- [ ] T007 Verificar que centros pendentes e legados continuam visíveis e que o contrato público de centros permanece compatível em `test/centros.e2e-spec.ts`.
-- [ ] T008 Rodar os testes focados dos repositórios, serviço e fluxo HTTP de centros, além de `npm run build`. Usar Memory e um Mongo de teste conforme a suíte, com comandos definidos em `package.json`.
+- [X] T007 Verificar que centros pendentes e legados continuam visíveis e que o contrato público de centros permanece compatível em `test/centros.e2e-spec.ts`.
+- [X] T008 Rodar os testes focados dos repositórios, serviço e fluxo HTTP de centros, além de `npm run build`. Usar Memory e um Mongo de teste conforme a suíte, conforme os comandos de `specs/002-centros-inativos/quickstart.md`.
 
 ## Dependências e ordem
 

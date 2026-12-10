@@ -19,6 +19,7 @@ export type RegionalOverviewExcludeRule = {
 };
 
 export type RegionalOverviewFilter = {
+  includeInactive?: boolean;
   dateFrom?: Date;
   dateTo?: Date;
   status?: string[];

@@ -68,11 +68,22 @@ describe('CentrosAppService', () => {
     await expect(service.create(centro)).resolves.toEqual(centro);
     expect(repository.create).toHaveBeenCalledWith({
       ...centro,
+      status: 'PENDENTE',
       location: expect.objectContaining({
         status: 'PENDENTE',
         addressHash: expect.stringMatching(/^[a-f0-9]{64}$/),
       }),
     });
+  });
+
+  it('preserves an internally supplied center status on creation', async () => {
+    const classified = { ...centro, status: 'ATIVO' };
+    repository.create.mockResolvedValue(classified);
+
+    await expect(service.create(classified)).resolves.toEqual(classified);
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'ATIVO' }),
+    );
   });
 
   it('finds all centros', async () => {

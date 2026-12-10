@@ -3,6 +3,10 @@ import { BaseFilterDto } from '../../base/dto/base-filter.dto';
 
 export class FilterDto extends BaseFilterDto {
   @IsOptional()
+  @IsIn(['true', 'false'])
+  includeInactive?: 'true' | 'false';
+
+  @IsOptional()
   @IsString()
   NOME_CENTRO?: string;
   @IsOptional()

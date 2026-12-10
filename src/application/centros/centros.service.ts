@@ -13,7 +13,7 @@ import {
   SaveCentroLocationInput,
   UpdateCentroInput,
 } from '../../domain/repositories/centro.repository';
-import { Centro, CentroLocation } from '../../domain/entities/centro';
+import { Centro, CentroLocation, PENDING_CENTRO_STATUS } from '../../domain/entities/centro';
 import { CENTRO_REPOSITORY } from '../../domain/repositories/repository.tokens';
 import { SummaryAppService } from '../summary/summary.service';
 import { SummaryFilter } from '../../domain/repositories/summary.repository';
@@ -52,6 +52,7 @@ export class CentrosAppService {
   create(data: CreateCentroInput): Promise<Centro> {
     return this.repository.create({
       ...data,
+      status: data.status ?? PENDING_CENTRO_STATUS,
       location: this.pendingLocation(data),
     });
   }
@@ -60,7 +61,7 @@ export class CentrosAppService {
     filter?: CentroFilter,
     options: CentroFindOptions = {},
   ): Promise<Centro[]> {
-    const centros = await this.repository.findAll(filter);
+    const centros = await this.repository.findAll({ includeInactive: false, ...filter });
     return options.includeAttendance
       ? this.withLatestAttendance(centros)
       : centros;

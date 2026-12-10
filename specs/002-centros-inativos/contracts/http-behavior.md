@@ -1,6 +1,17 @@
 # HTTP behavior: centros inativos
 
-Este contrato descreve o comportamento aditivo da spec. Os campos de resposta existentes e seus presenters permanecem inalterados.
+## Listas e contagens operacionais
+
+As respostas preservam os campos existentes. As rotas abaixo excluem centros encerrados e desfiliados por padrão e com `includeInactive=false`. `includeInactive=true` inclui esses centros sob as regras de acesso atuais da rota. Valores inválidos ou repetidos retornam HTTP 400.
+
+- `GET /centros`
+- `GET /regionais/overview`
+- `GET /regionais/:id/centros`, `GET /regionais/:id/summaries`, `GET /regionais/:id/coord-summary` e `GET /regionais/:id/centros-with-answers`
+- `GET /summaries/stats`
+
+`PENDENTE` e ausência de status são visíveis. Nos indicadores a população filtrada é usada em totais, respostas e séries. O overview padrão calcula os resultados diretamente do Mongo para aplicar o filtro antes da agregação. A proteção de histórico e o filtro nas consultas diretas e demais rotas de registros vinculados pertencem ao escopo descrito a seguir.
+
+## Escopo posterior
 
 ## Query option
 
@@ -15,7 +26,7 @@ Rotas GET abrangidas aceitam `includeInactive=true|false` como query param opcio
 
 ## Resultado de leitura
 
-Sem `includeInactive=true`, apenas centros com situação ausente ou `ATIVA` são visíveis. Uma consulta direta a centro oculto, summary ou answer vinculado a centro oculto retorna 404 para não revelar a existência do vínculo. Com `true` autorizado, a rota aplica os mesmos filtros e limites de escopo existentes e inclui todos os estados. Listas, paginação e contagens filtram antes de ordenar, limitar ou agregar. O formato de cada resposta segue o contrato atual da rota.
+Sem `includeInactive=true`, apenas centros ativos, pendentes ou legados sem status são visíveis. Uma consulta direta a centro oculto, summary ou answer vinculado a centro oculto retorna 404 para não revelar a existência do vínculo. Com `true` autorizado, a rota aplica os mesmos filtros e limites de escopo existentes e inclui todos os estados. Listas, paginação e contagens filtram antes de ordenar, limitar ou agregar. O formato de cada resposta segue o contrato atual da rota.
 
 ## Cache e escrita
 
