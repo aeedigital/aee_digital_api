@@ -120,6 +120,7 @@ export class SummariesController {
       dateFrom: parseDateInput(filter.dateFrom),
       dateTo: parseDateInput(filter.dateTo),
       status: filter.status,
+      ...(filter.includeInactive === 'true' ? { includeInactive: true } : {}),
     });
   }
 

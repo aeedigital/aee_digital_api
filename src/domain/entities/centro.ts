@@ -29,6 +29,8 @@ export interface CentroLocation {
   errorCode?: string;
 }
 
+export const PENDING_CENTRO_STATUS = 'PENDENTE';
+
 export interface Centro {
   id: string;
   funcionamento: Funcionamento;
@@ -45,6 +47,7 @@ export interface Centro {
   pais: string;
   telefone?: string;
   site?: string;
+  status?: string;
   location?: CentroLocation;
   createdAt?: Date;
   updatedAt?: Date;

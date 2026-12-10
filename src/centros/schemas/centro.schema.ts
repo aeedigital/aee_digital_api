@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
+import { PENDING_CENTRO_STATUS } from '../../domain/entities/centro';
 
 export type CentroDocument = HydratedDocument<Centro>;
 
@@ -87,8 +88,8 @@ export class Centro {
   TELEFONE?: string;
   @Prop()
   SITE?: string;
-  @Prop()
-  STATUS: string;
+  @Prop({ type: String, default: PENDING_CENTRO_STATUS })
+  STATUS?: string;
   @Prop({ type: CentroLocationSchema })
   LOCALIZACAO?: CentroLocation;
 }

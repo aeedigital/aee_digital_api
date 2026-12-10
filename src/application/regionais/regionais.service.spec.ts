@@ -167,6 +167,7 @@ describe('RegionaisAppService', () => {
     });
 
     await expect(service.overview({
+      includeInactive: true,
       dateFrom: new Date('2026-01-01T00:00:00Z'),
       dateTo: new Date('2026-01-31T00:00:00Z'),
     })).resolves.toEqual([

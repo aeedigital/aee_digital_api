@@ -1,7 +1,11 @@
-import { IsOptional, IsString, IsNumberString } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsNumberString } from 'class-validator';
 import { BaseFilterDto } from '../../base/dto/base-filter.dto';
 
 export class FilterDto extends BaseFilterDto {
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  includeInactive?: 'true' | 'false';
+
   @IsString()
   @IsOptional()
   FORM_ID?: string;

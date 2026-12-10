@@ -1,4 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { CentroRepository } from '../../domain/repositories/centro.repository';
+import { CENTRO_REPOSITORY } from '../../domain/repositories/repository.tokens';
+import { isInactiveCentroStatus } from '../../domain/entities/centro-status';
 import { Summary } from '../../domain/entities/summary';
 import {
   CreateSummaryInput,
@@ -21,6 +24,10 @@ export class SummariesMemoryRepository
   >
   implements SummaryRepository
 {
+  constructor(@Inject(CENTRO_REPOSITORY) private readonly centros: CentroRepository) {
+    super();
+  }
+
   async findAll(filter?: SummaryFilter): Promise<Summary[]> {
     let items = await super.findAll(filter);
     if (filter?.dateFrom || filter?.dateTo) {
@@ -38,9 +45,16 @@ export class SummariesMemoryRepository
 
   async stats(params: SummaryStatsParams): Promise<SummaryStatsResult> {
     const items = await this.findAll({ dateFrom: params.dateFrom, dateTo: params.dateTo });
+    const centros = await this.centros.findAll();
+    const inactive = new Set(
+      params.includeInactive
+        ? []
+        : centros.filter((centro) => isInactiveCentroStatus(centro.status)).map((centro) => centro.id),
+    );
     const eventsByDay: Record<string, number> = {};
     const centers = new Set<string>();
     for (const s of items) {
+      if (inactive.has(s.centroId)) continue;
       const day = (s.createdAt || new Date()).toISOString().slice(0, 10);
       eventsByDay[day] = (eventsByDay[day] || 0) + 1;
       centers.add(s.centroId);
@@ -48,7 +62,7 @@ export class SummariesMemoryRepository
     return {
       eventsByDay,
       respondedCount: centers.size,
-      totalCentros: centers.size,
+      totalCentros: centros.length - inactive.size,
     };
   }
 

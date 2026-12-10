@@ -12,6 +12,7 @@ import {
 } from '../../domain/repositories/summary.repository';
 import { Summary } from '../../domain/entities/summary';
 import { SummariesDocument, Summaries } from '../../summary/schemas/summaries.schema';
+import { INACTIVE_CENTRO_STATUS_PATTERN } from '../../domain/entities/centro-status';
 import { CacheService } from '../../services/cache.service';
 import { BaseMongoRepository } from './base.mongo.repository';
 import { extractId } from '../../base/mappers/mongo-id.mapper';
@@ -147,6 +148,12 @@ export class SummariesMongoRepository
       createdAt: { $gte: dateFrom, $lte: dateTo },
     };
 
+    const inactiveIds = params.includeInactive
+      ? []
+      : await this.centroModel.find({ STATUS: INACTIVE_CENTRO_STATUS_PATTERN }, { _id: 1 }).lean();
+    if (inactiveIds.length) {
+      match.CENTRO_ID = { $nin: inactiveIds.flatMap(({ _id }) => [_id, String(_id)]) };
+    }
     const events = await this.model
       .aggregate([
         { $match: match },
@@ -170,7 +177,9 @@ export class SummariesMongoRepository
     const respondedCentersSet = new Set<string>();
     events.forEach((e) => (e.centros || []).forEach((c) => respondedCentersSet.add(String(c))));
 
-    const totalCentros = await this.centroModel.countDocuments().exec();
+    const totalCentros = await this.centroModel.countDocuments(
+      params.includeInactive ? {} : { STATUS: { $nin: [INACTIVE_CENTRO_STATUS_PATTERN] } },
+    ).exec();
 
     return {
       eventsByDay,
