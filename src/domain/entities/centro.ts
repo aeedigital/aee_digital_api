@@ -29,6 +29,12 @@ export interface CentroLocation {
   errorCode?: string;
 }
 
+export interface SummarySourceVersion {
+  updatedAt: Date;
+  createdAt: Date;
+  summaryId: string;
+}
+
 export const PENDING_CENTRO_STATUS = 'PENDENTE';
 
 export interface Centro {
@@ -49,6 +55,7 @@ export interface Centro {
   site?: string;
   status?: string;
   location?: CentroLocation;
+  summarySourceVersion?: SummarySourceVersion;
   createdAt?: Date;
   updatedAt?: Date;
   attendanceSummary?: import('./summary').Summary;
