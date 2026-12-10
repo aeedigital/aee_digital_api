@@ -27,12 +27,18 @@ export class DadosService {
       if (!u.escopo) throw new ForbiddenException('Sem regional associada');
       regionalId = u.escopo; // ignora o que o cliente pediu
     }
-    const regs = (await this.regionais.findAll()).filter((r: any) => !regionalId || r.id === regionalId);
+    const todasRegs = await this.regionais.findAll();
+    const existentes = new Set(todasRegs.map((r: any) => r.id));
+    const regs = todasRegs.filter((r: any) => !regionalId || r.id === regionalId);
     const ids = new Set(regs.map((r: any) => r.id));
+    // dados reais têm centros sem regional ou com valor em branco, e o status "Encerrada" (o painel chama de "Inativa")
+    const STATUS_ATIVOS = ['Integrada', 'Inscrita', 'Pendente'];
     const centros = (await this.centros.findAll())
       .filter((c: any) => !regionalId || ids.has(c.regional))
       .map((c: any) => ({
-        id: c.id, nome: c.nomeCentro, apelido: c.nomeCurto, regionalId: c.regional || null, status: c.status || 'Integrada',
+        id: c.id, nome: c.nomeCentro, apelido: c.nomeCurto,
+        regionalId: existentes.has(c.regional) ? c.regional : null,
+        status: !c.status ? 'Integrada' : STATUS_ATIVOS.includes(c.status) ? c.status : 'Inativa',
       }));
     const dosCentros = new Set(centros.map((c: any) => c.id));
     const periodos = (await this.cadastroInfo.findAll())

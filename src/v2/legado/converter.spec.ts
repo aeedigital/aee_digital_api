@@ -1,4 +1,4 @@
-import { converterResumo, converterTodos, dia, dataIso } from './converter';
+import { converterResumo, converterTodos, dia, dataIso, endereco } from './converter';
 
 // monta um instantâneo no formato do sistema antigo (FORM_SNAPSHOT)
 type Q = [string, string, string?]; // [rótulo, resposta, instância]
@@ -80,6 +80,19 @@ describe('conversor do formulário antigo', () => {
     const b = resumo('c', 'c1', '2026-03-01T00:00:00Z', base);
     const { entregas } = converterTodos([velho, a, b], ctx);
     expect(entregas.map((e) => [e.ano, e.resumoId]).sort()).toEqual([[2023, 'a'], [2026, 'c']]);
+  });
+
+  it('resumo criado depois do fim do período, em ano com período conhecido, não é entrega', () => {
+    const noPeriodo = resumo('a', 'c1', '2026-02-01T00:00:00Z', base);
+    const depois = resumo('b', 'c1', '2026-12-10T00:00:00Z', base);
+    const soDepois = resumo('c', 'c2', '2026-12-10T00:00:00Z', base);
+    const { entregas } = converterTodos([noPeriodo, depois, soDepois], ctx);
+    expect(entregas.map((e) => [e.centroId, e.resumoId])).toEqual([['c1', 'a']]);
+  });
+
+  it('descarta site e redes que não são endereço nem @usuário', () => {
+    expect([endereco('-'), endereco(' '), endereco('Fraternidade Espírita'), endereco('www.exemplo.org.br'), endereco('https://x.org/p')]).toEqual(['', '', '', 'www.exemplo.org.br', 'https://x.org/p']);
+    expect([endereco('@casa.espirita', true), endereco('@casa.espirita')]).toEqual(['@casa.espirita', '']);
   });
 
   it('utilitários de dia e data', () => {

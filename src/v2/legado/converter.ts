@@ -81,6 +81,14 @@ const primeiro = (ls: Linha[], categoria: string, rotulo: string | RegExp) => ac
 const em = (ls: Linha[], rotulo: string | RegExp) =>
   ls.find((l) => (typeof rotulo === 'string' ? norm(l.rotulo) === norm(rotulo) : rotulo.test(norm(l.rotulo))))?.valor ?? '';
 
+// mesmas regras de validação do protótipo (frontend/js/core/validacao.js)
+const ENDERECO = /^(?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?::\d{1,5})?(?:[/?#]\S*)?$/i;
+const USUARIO = /^@[a-z0-9._]{3,30}$/i;
+export function endereco(v: any, aceitaUsuario = false): string {
+  const t = String(v ?? '').trim();
+  return ENDERECO.test(t) || (aceitaUsuario && USUARIO.test(t)) ? t : '';
+}
+
 export function anoDoPeriodo(data: string, periodos: ContextoLegado['periodos']): number {
   const p = periodos.find((x) => data >= x.de && data <= x.ate);
   return p ? p.ano : Number(data.slice(0, 4));
@@ -92,6 +100,11 @@ export function converterResumo(resumo: Summary, ctx: ContextoLegado): EntregaCo
   const coord = [...linhas(resumo.coordinationSnapshot), ...todas.filter((l) => norm(l.categoria) === 'coordenador')];
   const ls = todas;
   const entregueEm = dataIso(new Date(resumo.createdAt).toISOString());
+  // resumos criados fora do período do cadastro, em ano que tem período conhecido, não são entregas desse ano
+  // (dados reais: resumos gerados depois do fim do cadastro não foram entregues pelo centro)
+  const noPeriodo = ctx.periodos.some((x) => entregueEm >= x.de && entregueEm <= x.ate);
+  const anoTemPeriodo = ctx.periodos.some((x) => x.ano === Number(entregueEm.slice(0, 4)));
+  if (!noPeriodo && anoTemPeriodo) return null;
   const ano = anoDoPeriodo(entregueEm, ctx.periodos);
 
   const contato = (categoria: string, prefixo: RegExp) => ({
@@ -110,9 +123,10 @@ export function converterResumo(resumo: Summary, ctx: ContextoLegado): EntregaCo
       telefone: primeiro(ls, 'CENTRO ESPÍRITA', /^telefone/),
       whatsapp: '',
       fundacao: dataIso(primeiro(ls, 'CENTRO ESPÍRITA', /^data de fundacao/)),
-      site: primeiro(ls, 'CENTRO ESPÍRITA', /^site/),
-      facebook: primeiro(ls, 'CENTRO ESPÍRITA', /^facebook/),
-      instagram: primeiro(ls, 'CENTRO ESPÍRITA', /^instagram/),
+      // o formulário antigo aceitava qualquer texto ("-", o nome da casa); o novo só aceita endereço ou @usuário
+      site: endereco(primeiro(ls, 'CENTRO ESPÍRITA', /^site/)),
+      facebook: endereco(primeiro(ls, 'CENTRO ESPÍRITA', /^facebook/), true),
+      instagram: endereco(primeiro(ls, 'CENTRO ESPÍRITA', /^instagram/), true),
       acessibilidade: '', // o formulário antigo não perguntava
       autorizaSite: resumo.publicationAuthorized ?? sim(em(ls, /^voce autoriza a divulgacao/)),
     },

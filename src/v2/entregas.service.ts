@@ -1,9 +1,10 @@
 import {
-  BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException,
+  BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, Optional,
 } from '@nestjs/common';
 import {
-  CADASTRO_INFO_REPOSITORY, CENTRO_REPOSITORY, REGIONAL_REPOSITORY,
+  CADASTRO_INFO_REPOSITORY, CENTRO_REPOSITORY, REGIONAL_REPOSITORY, SUMMARY_REPOSITORY,
 } from '../domain/repositories/repository.tokens';
+import { converterTodos } from './legado/converter';
 import { V2_STORE, V2Store } from './v2.store';
 import { CentroBase, Entrada, executar, Periodo, regras, Saida } from './regras/regras';
 import { Usuario } from '../auth/policy';
@@ -16,6 +17,7 @@ export const hojeBrasil: Relogio = () =>
 
 const ALTOS = ['rootmaster', 'admin', 'coord_geral'];
 const iso = (br: string) => br.split('/').reverse().join('-');
+const semAcento = (x: string) => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
 
 @Injectable()
 export class EntregasService {
@@ -25,6 +27,7 @@ export class EntregasService {
     @Inject(REGIONAL_REPOSITORY) private readonly regionais: any,
     @Inject(CADASTRO_INFO_REPOSITORY) private readonly cadastroInfo: any,
     @Inject(RELOGIO) private readonly hoje: Relogio,
+    @Optional() @Inject(SUMMARY_REPOSITORY) private readonly resumos?: any,
   ) {}
 
   // --- acesso -------------------------------------------------------------
@@ -56,6 +59,20 @@ export class EntregasService {
     return [{ ano, de, ate: ano + '-12-31' }];
   }
 
+  // o que o centro entregou no formulário antigo (só leitura) conta como entrega do ano; o do sistema novo prevalece
+  private async entregasComLegado(centro: any, regs: any[]) {
+    const proprias = await this.store.entregasDoCentro(centro.id);
+    if (!this.resumos) return proprias;
+    const antigos = await this.resumos.findByCentroIds({ centroIds: [centro.id] });
+    if (!antigos.length) return proprias;
+    const periodos = (await this.cadastroInfo.findAll())
+      .map((p: any) => ({ ano: Number(iso(p.endDate).slice(0, 4)), de: iso(p.startDate), ate: iso(p.endDate) }));
+    const regionalPorNome = new Map<string, string>(regs.map((r: any) => [semAcento(r.nomeRegional), r.id]));
+    const { entregas } = converterTodos(antigos, { regionalPorNome, periodos });
+    const tem = new Set(proprias.map((e: any) => e.ano));
+    return [...proprias, ...entregas.filter((e: any) => !tem.has(e.ano))];
+  }
+
   private async entrada(centro: any, extra: Partial<Entrada> = {}): Promise<Entrada> {
     const regs = await this.regionais.findAll();
     const base: CentroBase = {
@@ -69,7 +86,7 @@ export class EntregasService {
       centro: base,
       regionais: regs.map((r: any) => ({ id: r.id, pais: r.pais })),
       periodos: await this.periodos(),
-      entregas: await this.store.entregasDoCentro(centro.id),
+      entregas: await this.entregasComLegado(centro, regs),
       rascunho: (await this.store.rascunhoDoCentro(centro.id)) || undefined,
       ...extra,
     };
@@ -166,7 +183,7 @@ export class EntregasService {
     if (!opcoes.situacao.includes(situacao) || !opcoes.frequente.includes(frequente)) {
       throw new BadRequestException('Situação ou frequência inválida');
     }
-    const entregas = await this.store.entregasDoCentro(centro.id);
+    const entregas = await this.entregasComLegado(centro, await this.regionais.findAll());
     const periodos = await this.periodos();
     const alvoAno = ano ?? periodos[periodos.length - 1]?.ano;
     const alvo = entregas.find((e) => e.ano === alvoAno);
@@ -183,7 +200,7 @@ export class EntregasService {
   }
 
   async entregas(u: Usuario, centroId: string) {
-    await this.conferirAcesso(u, centroId);
-    return (await this.store.entregasDoCentro(centroId)).sort((a, b) => b.ano - a.ano);
+    const centro = await this.conferirAcesso(u, centroId);
+    return (await this.entregasComLegado(centro, await this.regionais.findAll())).sort((a: any, b: any) => b.ano - a.ano);
   }
 }
