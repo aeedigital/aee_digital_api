@@ -38,6 +38,8 @@ export class DadosService {
     const periodos = (await this.cadastroInfo.findAll())
       .map((p: any) => ({ ano: Number(iso(p.endDate).slice(0, 4)), de: iso(p.startDate), ate: iso(p.endDate) }))
       .sort((a: any, b: any) => a.ano - b.ano);
+    // o cadastro fica aberto o ano todo (igual a EntregasService.periodos): o painel conta o que chegou até 31/12
+    const periodosPainel = periodos.map((p: any) => ({ ...p, ate: p.ano + '-12-31' }));
     const entregas = (await this.store.todasEntregas()).filter((e: any) => dosCentros.has(e.centroId));
     // o que foi entregue no sistema antigo entra só na leitura (nada é gravado); o que já existe no novo prevalece
     if (this.resumos) {
@@ -56,7 +58,7 @@ export class DadosService {
     return {
       centros,
       regionais: regs.map((r: any) => ({ id: r.id, nome: r.nomeRegional, pais: r.pais, coordenador: r.coordenadorId })),
-      periodos,
+      periodos: periodosPainel,
       entregas,
       alteracoes,
     };

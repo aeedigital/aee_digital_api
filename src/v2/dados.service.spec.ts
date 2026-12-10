@@ -47,7 +47,7 @@ describe('DadosService', () => {
     const { dados } = await montar();
     await expect(dados.base({ sub: 'p', perfil: 'presidente', grupos: [], escopo: 'c' } as any)).rejects.toBeInstanceOf(ForbiddenException);
     const adm: any = { sub: 'a', perfil: 'admin', grupos: ['admin'] };
-    expect((await dados.base(adm)).periodos).toEqual([{ ano: 2026, de: '2026-01-19', ate: '2026-04-13' }]);
+    expect((await dados.base(adm)).periodos).toEqual([{ ano: 2026, de: '2026-01-19', ate: '2026-12-31' }]);
   });
 
   it('entregas do sistema antigo entram na leitura, sem duplicar o que o novo já tem', async () => {
