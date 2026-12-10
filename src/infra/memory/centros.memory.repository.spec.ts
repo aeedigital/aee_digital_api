@@ -17,6 +17,19 @@ describe('CentrosMemoryRepository location', () => {
     pais: 'BR',
   };
 
+  it('initializes the status on create and preserves it through partial updates', async () => {
+    const repository = new CentrosMemoryRepository();
+    const pending = await repository.create(input);
+    const classified = await repository.create({ ...input, status: 'ATIVO' });
+
+    expect(pending.status).toBe('PENDENTE');
+    await expect(repository.findById(pending.id)).resolves.toMatchObject({
+      status: 'PENDENTE',
+    });
+    await expect(repository.update(classified.id, { nomeCentro: 'Novo' }))
+      .resolves.toMatchObject({ status: 'ATIVO' });
+  });
+
   it('saves location only for the expected address', async () => {
     const repository = new CentrosMemoryRepository();
     const centro = await repository.create(input);

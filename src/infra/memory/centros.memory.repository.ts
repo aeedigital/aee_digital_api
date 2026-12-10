@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { Centro, CentroLocation } from '../../domain/entities/centro';
+import { Centro, CentroLocation, PENDING_CENTRO_STATUS } from '../../domain/entities/centro';
 import {
   CentroAddress,
   CentroFilter,
@@ -14,6 +14,10 @@ export class CentrosMemoryRepository
   extends BaseMemoryRepository<Centro, CreateCentroInput, UpdateCentroInput, CentroFilter>
   implements CentroRepository
 {
+  create(data: CreateCentroInput): Promise<Centro> {
+    return super.create({ ...data, status: data.status ?? PENDING_CENTRO_STATUS });
+  }
+
   async saveLocation(
     id: string,
     expectedAddress: CentroAddress,

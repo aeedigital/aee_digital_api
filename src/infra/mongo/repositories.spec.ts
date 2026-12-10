@@ -198,6 +198,7 @@ describe('Mongo repositories mappings', () => {
         _id: 'c1',
         NOME_CENTRO: 'C',
         REGIONAL: 'r1',
+        STATUS: 'PENDENTE',
         LOCALIZACAO: {
           PONTO: { type: 'Point', coordinates: [-46, -23] },
           STATUS: 'CONFIRMADA',
@@ -208,6 +209,7 @@ describe('Mongo repositories mappings', () => {
         id: 'c1',
         nomeCentro: 'C',
         regional: 'r1',
+        status: 'PENDENTE',
         location: expect.objectContaining({
           latitude: -23,
           longitude: -46,
@@ -217,6 +219,8 @@ describe('Mongo repositories mappings', () => {
     );
     expect(repo.mapFilter({ nomeCentro: 'C' })).toEqual({ NOME_CENTRO: 'C' });
     expect(repo.mapPersist({ nomeCentro: 'C' })).toEqual({ NOME_CENTRO: 'C' });
+    expect(repo.mapPersist({ status: 'ATIVO' })).toEqual({ STATUS: 'ATIVO' });
+    expect(repo.mapDomain({ _id: 'legacy' })).not.toHaveProperty('status');
     expect(
       repo.mapPersist({
         location: {

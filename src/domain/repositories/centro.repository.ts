@@ -18,6 +18,7 @@ export interface CreateCentroInput {
   pais: string;
   telefone?: string;
   site?: string;
+  status?: Centro['status'];
   location?: CentroLocation;
 }
 

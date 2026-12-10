@@ -13,7 +13,7 @@ import {
   UpdateCentroInput,
 } from '../../domain/repositories/centro.repository';
 import { Centro, CentroLocation } from '../../domain/entities/centro';
-import { CentroDocument } from '../../centros/schemas/centro.schema';
+import { Centro as CentroSchemaEntity } from '../../centros/schemas/centro.schema';
 import { CacheService } from '../../services/cache.service';
 import { BaseMongoRepository } from './base.mongo.repository';
 import { mapProps, omitUndefined } from '../../base/mappers/object.mapper';
@@ -24,7 +24,7 @@ export class CentrosMongoRepository
   implements CentroRepository
 {
   constructor(
-    @InjectModel('Centro') protected readonly model: Model<CentroDocument>,
+    @InjectModel('Centro') protected readonly model: Model<CentroSchemaEntity>,
     protected readonly cacheService: CacheService,
   ) {
     super(model, cacheService);
@@ -48,6 +48,7 @@ export class CentrosMongoRepository
       PAIS: 'pais',
       TELEFONE: 'telefone',
       SITE: 'site',
+      STATUS: 'status',
       LOCALIZACAO: 'location',
       },
     );
@@ -101,6 +102,7 @@ export class CentrosMongoRepository
       pais: 'PAIS',
       telefone: 'TELEFONE',
       site: 'SITE',
+      status: 'STATUS',
       location: 'LOCALIZACAO',
     });
     if (payload.LOCALIZACAO) {

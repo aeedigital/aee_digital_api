@@ -13,7 +13,7 @@ import {
   SaveCentroLocationInput,
   UpdateCentroInput,
 } from '../../domain/repositories/centro.repository';
-import { Centro, CentroLocation } from '../../domain/entities/centro';
+import { Centro, CentroLocation, PENDING_CENTRO_STATUS } from '../../domain/entities/centro';
 import { CENTRO_REPOSITORY } from '../../domain/repositories/repository.tokens';
 import { SummaryAppService } from '../summary/summary.service';
 import { SummaryFilter } from '../../domain/repositories/summary.repository';
@@ -49,6 +49,7 @@ export class CentrosAppService {
   create(data: CreateCentroInput): Promise<Centro> {
     return this.repository.create({
       ...data,
+      status: data.status ?? PENDING_CENTRO_STATUS,
       location: this.pendingLocation(data),
     });
   }
