@@ -1,3 +1,13 @@
+<!--
+Sync Impact Report
+Version change: 1.0.0 → 1.0.1
+Modified principles: none
+Updated section: Governance (amendment procedure, versioning, and review)
+Added sections: none
+Removed sections: none
+Follow-up TODOs: none
+-->
+
 # AEE Digital API Constitution
 
 ## Core Principles
@@ -57,8 +67,12 @@ test and build commands to verify the result.
 ## Governance
 
 This constitution guides feature specifications, plans, implementation, and
-reviews. If a feature requires an exception, state and justify it in its
-specification or plan. Amend this document only when an enduring project
-convention changes.
+reviews. During plan and implementation review, check the affected principles.
+Record and justify any necessary exception in the feature specification or plan.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-11-20
+When an enduring project convention changes, record the amendment and its impact
+in the Sync Impact Report and update the amendment date. Use MAJOR for incompatible
+governance changes, MINOR for new principles or materially expanded guidance, and
+PATCH for clarifications and editorial corrections.
+
+**Version**: 1.0.1 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-12-10
