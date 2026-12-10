@@ -30,6 +30,18 @@ describe('CentrosMemoryRepository location', () => {
       .resolves.toMatchObject({ status: 'ATIVO' });
   });
 
+  it('excludes closed and departed centers unless historical visibility is requested', async () => {
+    const repository = new CentrosMemoryRepository();
+    const pending = await repository.create(input);
+    const closed = await repository.create({ ...input, status: ' Encerrada ' });
+    const departed = await repository.create({ ...input, status: 'DESFILIADA' });
+
+    await expect(repository.findAll({ includeInactive: false })).resolves.toEqual([pending]);
+    await expect(repository.findAll({ includeInactive: true })).resolves.toEqual([
+      pending, closed, departed,
+    ]);
+  });
+
   it('saves location only for the expected address', async () => {
     const repository = new CentrosMemoryRepository();
     const centro = await repository.create(input);

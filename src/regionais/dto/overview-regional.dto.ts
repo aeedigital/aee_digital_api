@@ -1,6 +1,7 @@
+import { CentroVisibilityDto } from '../../base/dto/centro-visibility.dto';
 import { IsBooleanString, IsOptional, IsString } from 'class-validator';
 
-export class OverviewRegionalDto {
+export class OverviewRegionalDto extends CentroVisibilityDto {
   @IsOptional()
   @IsString()
   dateFrom?: string; // ISO yyyy-mm-dd

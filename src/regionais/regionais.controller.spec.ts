@@ -57,7 +57,7 @@ describe('RegionaisController', () => {
   it('maps summaries filters', async () => {
     service.findSummaries.mockResolvedValue([]);
     await controller.findSummaries('r1', { FORM_ID: 'f1' } as any);
-    expect(service.findSummaries).toHaveBeenCalledWith('r1', { formId: 'f1' });
+    expect(service.findSummaries).toHaveBeenCalledWith('r1', { formId: 'f1' }, undefined);
   });
 
   it('maps centros filters', async () => {

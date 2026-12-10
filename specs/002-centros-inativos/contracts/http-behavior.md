@@ -1,6 +1,17 @@
 # HTTP behavior: centros inativos
 
-Na entrega inicial, `STATUS` é persistido no centro e o contrato HTTP permanece inalterado. As seções abaixo descrevem o comportamento das etapas posteriores.
+## Listas e contagens operacionais
+
+As respostas preservam os campos existentes. As rotas abaixo excluem centros encerrados e desfiliados por padrão e com `includeInactive=false`. `includeInactive=true` inclui esses centros sob as regras de acesso atuais da rota. Valores inválidos ou repetidos retornam HTTP 400.
+
+- `GET /centros`
+- `GET /regionais/overview`
+- `GET /regionais/:id/centros`, `GET /regionais/:id/summaries`, `GET /regionais/:id/coord-summary` e `GET /regionais/:id/centros-with-answers`
+- `GET /summaries/stats`
+
+`PENDENTE` e ausência de status são visíveis. Nos indicadores a população filtrada é usada em totais, respostas e séries. O overview padrão calcula os resultados diretamente do Mongo para aplicar o filtro antes da agregação. A proteção de histórico e o filtro nas consultas diretas e demais rotas de registros vinculados pertencem ao escopo descrito a seguir.
+
+## Escopo posterior
 
 ## Query option
 

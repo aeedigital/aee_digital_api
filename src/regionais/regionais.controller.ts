@@ -145,6 +145,7 @@ export class RegionaisController {
       dateTo: parseDateInput(filterDto.dateTo),
       status,
       excludeRule,
+      ...(filterDto.includeInactive === 'true' ? { includeInactive: true } : {}),
     });
   }
 
@@ -159,13 +160,16 @@ export class RegionaisController {
       ...this.toSummaryFilter(filterDto),
       ...(parseDateInput(filterDto.dateFrom) ? { dateFrom: parseDateInput(filterDto.dateFrom) } : {}),
       ...(parseDateInput(filterDto.dateTo) ? { dateTo: parseDateInput(filterDto.dateTo) } : {}),
-    });
+    }, filterDto.includeInactive === 'true' || undefined);
     return items.map(toSummaryResponse);
   }
 
   @Get(':id/centros')
   async findCentros(@Param('id') id: string, @Query(ValidationPipe) filterDto: CentroFilterDto): Promise<any[]> {
-    const centros = await this.service.findCentros(id, this.toCentroFilter(filterDto));
+    const centros = await this.service.findCentros(id, {
+      ...this.toCentroFilter(filterDto),
+      ...(filterDto.includeInactive === 'true' ? { includeInactive: true } : {}),
+    });
     return centros.map(toCentroResponse);
   }
 
@@ -181,7 +185,10 @@ export class RegionaisController {
   ) {
     const dateFrom = parseDateInput(query.dateFrom);
     const dateTo = parseDateInput(query.dateTo);
-    const data = await this.service.coordSummary(id, { dateFrom, dateTo });
+    const data = await this.service.coordSummary(id, {
+      dateFrom, dateTo,
+      ...(query.includeInactive === 'true' ? { includeInactive: true } : {}),
+    });
     return toCoordSummaryResponse(data);
   }
 
@@ -206,6 +213,7 @@ export class RegionaisController {
       includeSummaries,
       limitSummaries,
       sortBy: query.sortBy,
+      ...(query.includeInactive === 'true' ? { includeInactive: true } : {}),
     });
 
     return {

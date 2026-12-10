@@ -14,6 +14,7 @@ import {
 } from '../../domain/repositories/centro.repository';
 import { Centro, CentroLocation } from '../../domain/entities/centro';
 import { Centro as CentroSchemaEntity } from '../../centros/schemas/centro.schema';
+import { INACTIVE_CENTRO_STATUS_PATTERN } from '../../domain/entities/centro-status';
 import { CacheService } from '../../services/cache.service';
 import { BaseMongoRepository } from './base.mongo.repository';
 import { mapProps, omitUndefined } from '../../base/mappers/object.mapper';
@@ -64,7 +65,7 @@ export class CentrosMongoRepository
   }
 
   protected buildFilter(filter?: CentroFilter): Record<string, any> {
-    return mapProps(filter as any, {
+    const mapped = mapProps(filter, {
       funcionamento: 'FUNCIONAMENTO',
       nomeCentro: 'NOME_CENTRO',
       nomeCurto: 'NOME_CURTO',
@@ -82,6 +83,10 @@ export class CentrosMongoRepository
       fields: 'fields',
       sortBy: 'sortBy',
     });
+    if (filter?.includeInactive === false) {
+      mapped.STATUS = { $nin: [INACTIVE_CENTRO_STATUS_PATTERN] };
+    }
+    return mapped;
   }
 
   protected toPersistence(

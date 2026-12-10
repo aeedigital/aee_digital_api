@@ -22,11 +22,13 @@ import { DashboardProjectionsService } from '../../dashboard-projections/dashboa
 import { CadastroInfoAppService } from '../cadastro-info/cadastro-info.service';
 
 export interface CoordSummaryParams {
+  includeInactive?: boolean;
   dateFrom?: Date;
   dateTo?: Date;
 }
 
 export interface CentrosWithAnswersParams {
+  includeInactive?: boolean;
   dateFrom?: Date;
   dateTo?: Date;
   fields?: string;
@@ -112,8 +114,12 @@ export class RegionaisAppService {
   async findSummaries(
     id: string,
     filter: SummaryFilter,
+    includeInactive?: boolean,
   ): Promise<Summary[]> {
-    const centros = await this.centrosService.findAll({ regional: id });
+    const centros = await this.centrosService.findAll({
+      regional: id,
+      ...(includeInactive ? { includeInactive } : {}),
+    });
     const summariesArray = await Promise.all(
       centros.map((centro) =>
         this.summariesService.findAll({ ...filter, centroId: centro.id }),
@@ -123,7 +129,8 @@ export class RegionaisAppService {
   }
 
   async overview(filter: RegionalOverviewFilter): Promise<RegionalOverviewItem[]> {
-    if (filter.excludeRule || filter.status?.length) {
+    // Existing projections count inactive centers, so use the filtered aggregation by default.
+    if (!filter.includeInactive || filter.excludeRule || filter.status?.length) {
       return this.repository.overview(filter);
     }
     const cycle = await this.activeCycleForRange(filter.dateFrom, filter.dateTo);
@@ -160,6 +167,7 @@ export class RegionaisAppService {
     const centros = await this.centrosService.findAll({
       regional: id,
       sortBy: 'NOME_CENTRO',
+      ...(params.includeInactive ? { includeInactive: true } : {}),
     } as any);
     const centroIds = centros.map((c) => c.id).filter(Boolean);
 
@@ -210,6 +218,7 @@ export class RegionaisAppService {
       regional: id,
       fields: params.fields,
       sortBy: params.sortBy || 'NOME_CENTRO',
+      ...(params.includeInactive ? { includeInactive: true } : {}),
     } as any);
     const centroIds = centros.map((c) => c.id).filter(Boolean);
 

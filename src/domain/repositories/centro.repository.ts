@@ -1,7 +1,7 @@
 import { Centro, CentroLocation } from '../entities/centro';
 import { CrudRepository } from './crud.repository';
 
-export type CentroFilter = Record<string, any>;
+export type CentroFilter = Record<string, any> & { includeInactive?: boolean };
 
 export interface CreateCentroInput {
   funcionamento: Centro['funcionamento'];

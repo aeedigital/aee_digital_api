@@ -96,6 +96,19 @@ describe('CentrosController (e2e)', () => {
     expect(body[1]).not.toHaveProperty('STATUS');
   });
 
+  it('forwards includeInactive=true and rejects invalid values', async () => {
+    service.findAll.mockResolvedValue([]);
+    await request(app.getHttpServer()).get('/centros?includeInactive=true').expect(200);
+    expect(service.findAll).toHaveBeenCalledWith(
+      { includeInactive: true },
+      { includeAttendance: false },
+    );
+    await request(app.getHttpServer()).get('/centros?includeInactive=bad').expect(400);
+    await request(app.getHttpServer())
+      .get('/centros?includeInactive=true&includeInactive=false')
+      .expect(400);
+  });
+
   it('lists centros with latitude and longitude', () => {
     service.findAll.mockResolvedValue([
       {

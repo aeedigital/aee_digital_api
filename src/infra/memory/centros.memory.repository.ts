@@ -7,6 +7,7 @@ import {
   CreateCentroInput,
   UpdateCentroInput,
 } from '../../domain/repositories/centro.repository';
+import { isInactiveCentroStatus } from '../../domain/entities/centro-status';
 import { BaseMemoryRepository } from './base.memory.repository';
 
 @Injectable()
@@ -16,6 +17,14 @@ export class CentrosMemoryRepository
 {
   create(data: CreateCentroInput): Promise<Centro> {
     return super.create({ ...data, status: data.status ?? PENDING_CENTRO_STATUS });
+  }
+
+  protected matchesFilter(centro: Centro, filter: CentroFilter = {}): boolean {
+    const { includeInactive, ...fields } = filter;
+    return (
+      (includeInactive !== false || !isInactiveCentroStatus(centro.status)) &&
+      super.matchesFilter(centro, fields)
+    );
   }
 
   async saveLocation(

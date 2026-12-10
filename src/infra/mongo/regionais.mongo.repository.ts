@@ -11,6 +11,7 @@ import {
 } from '../../domain/repositories/regional.repository';
 import { Regional } from '../../domain/entities/regional';
 import { RegionalDocument } from '../../regionais/schemas/regionais.schema';
+import { INACTIVE_CENTRO_STATUS_PATTERN } from '../../domain/entities/centro-status';
 import { CacheService } from '../../services/cache.service';
 import { BaseMongoRepository } from './base.mongo.repository';
 import { mapProps, omitUndefined } from '../../base/mappers/object.mapper';
@@ -132,6 +133,7 @@ export class RegionaisMongoRepository
             {
               $match: {
                 $expr: { $eq: ['$REGIONAL', '$$regionalId'] },
+                ...(filter.includeInactive ? {} : { STATUS: { $nin: [INACTIVE_CENTRO_STATUS_PATTERN] } }),
               },
             },
             { $project: { _id: 1 } },

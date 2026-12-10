@@ -58,7 +58,7 @@ export class CentrosAppService {
     filter?: CentroFilter,
     options: CentroFindOptions = {},
   ): Promise<Centro[]> {
-    const centros = await this.repository.findAll(filter);
+    const centros = await this.repository.findAll({ includeInactive: false, ...filter });
     return options.includeAttendance
       ? this.withLatestAttendance(centros)
       : centros;
