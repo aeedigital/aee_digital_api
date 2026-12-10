@@ -95,6 +95,20 @@ describe('conversor do formulário antigo', () => {
     expect([endereco('@casa.espirita', true), endereco('@casa.espirita')]).toEqual(['@casa.espirita', '']);
   });
 
+  it('análise do coordenador vem da lista plana quando o instantâneo não a traz; frequência só Sim/Não', () => {
+    const r = resumo('a', 'c1', '2026-02-01T00:00:00Z', base, { validatedByCoordAt: new Date('2026-03-02T00:00:00Z') });
+    (r as any).questions = [
+      { questionId: 'x', answer: ' ', questionLabel: 'Situação' },
+      { questionId: 'y', answer: 'Inscrita', questionLabel: 'Situação' },
+      { questionId: 'z', answer: '100%', questionLabel: 'Foi frequente nas reuniões' },
+      { questionId: 'w', answer: 'Sim', questionLabel: 'Foi frequente nas reuniões' },
+    ];
+    expect(converterResumo(r as any, ctx)!.analise).toEqual({ situacao: 'Inscrita', frequente: 'Sim', finalizadaEm: '2026-03-02' });
+    const sem = resumo('b', 'c1', '2026-02-01T00:00:00Z', base);
+    (sem as any).questions = (r as any).questions;
+    expect(converterResumo(sem as any, ctx)!.analise).toBeNull(); // sem validação da coordenação não há análise
+  });
+
   it('utilitários de dia e data', () => {
     expect(dia('SEGUNDA-FEIRA')).toBe('Segunda-feira');
     expect(dia('Não se Aplica')).toBe('');

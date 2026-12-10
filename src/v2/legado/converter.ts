@@ -176,9 +176,16 @@ export function converterResumo(resumo: Summary, ctx: ContextoLegado): EntregaCo
     respostas[t] = { valores: respostas[t] };
   }
 
-  const situacao = em(coord, /^situacao/);
+  // a resposta do coordenador está no instantâneo só em parte dos resumos; nos demais (dados reais: a maioria)
+  // ela vem na lista plana de respostas do resumo. "Foi frequente" aparece repetida, com porcentagens: só vale Sim/Não.
+  const plana = (rotulo: RegExp, aceita?: string[]) => (resumo.questions || [])
+    .map((q: any) => ({ r: norm(q.questionLabel || ''), v: String(q.answer ?? '').trim() }))
+    .find((x) => rotulo.test(x.r) && x.v && (!aceita || aceita.includes(x.v)))?.v ?? '';
+  const situacao = em(coord, /^situacao/).trim() || plana(/^situacao/);
+  const frequenteSnap = em(coord, /^foi frequente/).trim();
+  const frequente = ['Sim', 'Não'].includes(frequenteSnap) ? frequenteSnap : plana(/^foi frequente/, ['Sim', 'Não']);
   const analise = resumo.validatedByCoordAt && situacao
-    ? { situacao, frequente: em(coord, /^foi frequente/), finalizadaEm: dataIso(new Date(resumo.validatedByCoordAt).toISOString()) }
+    ? { situacao, frequente, finalizadaEm: dataIso(new Date(resumo.validatedByCoordAt).toISOString()) }
     : null;
 
   return { centroId: resumo.centroId, ano, entregueEm, respostas, analise, origem: 'revisao', legado: true, resumoId: resumo.id };
