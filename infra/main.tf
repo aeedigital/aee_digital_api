@@ -205,6 +205,19 @@ locals {
     { method = "GET", path = "/questions/{id}" },
     { method = "PATCH", path = "/questions/{id}" },
     { method = "DELETE", path = "/questions/{id}" },
+    # atualização auth + v2 (login, cadastro novo, painel e lista pública para o mapa)
+    { method = "POST", path = "/auth/login" },
+    { method = "GET", path = "/publico/centros" },
+    { method = "GET", path = "/v2/dados" },
+    { method = "GET", path = "/v2/centros/{id}/revisao" },
+    { method = "PUT", path = "/v2/centros/{id}/rascunho/{grupoId}" },
+    { method = "POST", path = "/v2/centros/{id}/entrega" },
+    { method = "PATCH", path = "/v2/centros/{id}/entrega" },
+    { method = "POST", path = "/v2/centros/{id}/atualizacao" },
+    { method = "DELETE", path = "/v2/centros/{id}/atualizacao" },
+    { method = "POST", path = "/v2/centros/{id}/analise" },
+    { method = "GET", path = "/v2/centros/{id}/alteracoes" },
+    { method = "GET", path = "/v2/centros/{id}/entregas" },
     { method = "GET", path = "/api" },      # Swagger UI
     { method = "GET", path = "/api-json" }, # Swagger JSON
   ]
