@@ -1,3 +1,4 @@
+import { hideTestRecords } from '../../base/test-visibility.middleware';
 import { Inject, Injectable } from '@nestjs/common';
 import { CentroRepository } from '../../domain/repositories/centro.repository';
 import { CENTRO_REPOSITORY } from '../../domain/repositories/repository.tokens';
@@ -29,7 +30,12 @@ export class SummariesMemoryRepository
   }
 
   async findAll(filter?: SummaryFilter): Promise<Summary[]> {
-    let items = await super.findAll(filter);
+    const { excludeCentroIds, ...fields } = filter || {};
+    let items = await super.findAll(fields);
+    if (excludeCentroIds?.length) {
+      const excluded = new Set(excludeCentroIds);
+      items = items.filter((item) => !excluded.has(item.centroId));
+    }
     if (filter?.dateFrom || filter?.dateTo) {
       items = items.filter((s) => {
         const created = s.createdAt || new Date();
@@ -44,7 +50,11 @@ export class SummariesMemoryRepository
   }
 
   async stats(params: SummaryStatsParams): Promise<SummaryStatsResult> {
-    const items = await this.findAll({ dateFrom: params.dateFrom, dateTo: params.dateTo });
+    const testCenters = hideTestRecords() ? await this.centros.findAll({ onlyTest: true }) : [];
+    const items = await this.findAll({
+      dateFrom: params.dateFrom, dateTo: params.dateTo,
+      excludeCentroIds: testCenters.map((center) => center.id),
+    });
     const centros = await this.centros.findAll();
     const inactive = new Set(
       params.includeInactive

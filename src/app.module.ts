@@ -14,6 +14,7 @@ import { CadastroInfoModule } from './cadastro-info/cadastro-info.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CacheModule } from '@nestjs/cache-manager';
 import { WinstonLogger } from './services/logger.service';
+import { TestVisibilityMiddleware } from './base/test-visibility.middleware';
 import { ReqnameMiddleware } from './base/reqname.middleware';
 import { MongooseModule } from '@nestjs/mongoose';
 import { isMemoryDriver } from './infra/persistence/persistence.config';
@@ -52,6 +53,6 @@ import { createMongooseConnectionOptions } from './infra/persistence/mongoose.op
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(ReqnameMiddleware).forRoutes('*');
+    consumer.apply(ReqnameMiddleware, TestVisibilityMiddleware).forRoutes('*');
   }
 }

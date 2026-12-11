@@ -1,3 +1,4 @@
+import { TEST_REGIONAL_ID } from '../../domain/entities/test-regional';
 import { Injectable } from '@nestjs/common';
 import { Regional } from '../../domain/entities/regional';
 import {
@@ -20,6 +21,11 @@ export class RegionaisMemoryRepository
   >
   implements RegionalRepository
 {
+  protected matchesFilter(regional: Regional, filter: RegionalFilter = {}): boolean {
+    const { excludeTest, ...fields } = filter;
+    return (!excludeTest || regional.id !== TEST_REGIONAL_ID) && super.matchesFilter(regional, fields);
+  }
+
   async overview(_filter: RegionalOverviewFilter): Promise<RegionalOverviewItem[]> {
     return [];
   }

@@ -1,3 +1,5 @@
+import { hideTestRecords } from '../../base/test-visibility.middleware';
+import { isTestCentro } from '../../domain/entities/test-regional';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   CreateSummaryInput,
@@ -128,8 +130,10 @@ export class SummaryAppService {
     }
   }
 
-  findAll(filter?: SummaryFilter): Promise<Summary[]> {
-    return this.repository.findAll(filter);
+  async findAll(filter?: SummaryFilter): Promise<Summary[]> {
+    if (!hideTestRecords()) return this.repository.findAll(filter);
+    const centers = await this.centrosRepository.findAll({ onlyTest: true });
+    return this.repository.findAll({ ...filter, excludeCentroIds: centers.map((center) => center.id) });
   }
 
   stats(params: SummaryStatsParams): Promise<SummaryStatsResult> {
@@ -148,6 +152,10 @@ export class SummaryAppService {
     const summary = await this.repository.findById(id);
     if (!summary) {
       throw new NotFoundException('Summary not found');
+    }
+    if (hideTestRecords()) {
+      const centro = await this.centrosRepository.findById(summary.centroId);
+      if (centro && isTestCentro(centro)) throw new NotFoundException('Summary not found');
     }
     return summary;
   }

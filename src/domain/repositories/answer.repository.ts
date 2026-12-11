@@ -4,6 +4,7 @@ import { CrudRepository } from './crud.repository';
 export interface AnswerFilter {
   questionId?: string;
   centroId?: string;
+  excludeCentroIds?: string[];
   quizId?: string;
   answer?: string;
   formId?: string;

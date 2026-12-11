@@ -1,3 +1,5 @@
+import { hideTestRecords } from '../../base/test-visibility.middleware';
+import { TEST_REGIONAL_ID, TEST_CENTRO_STATUS } from '../../domain/entities/test-regional';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -76,6 +78,9 @@ export class SummariesMongoRepository
       formId: 'FORM_ID',
       centroId: 'CENTRO_ID',
     });
+    if (filter?.excludeCentroIds?.length) {
+      base.$nor = [{ CENTRO_ID: { $in: filter.excludeCentroIds } }];
+    }
     if (filter?.dateFrom || filter?.dateTo) {
       base['createdAt'] = {};
       if (filter.dateFrom) base['createdAt']['$gte'] = filter.dateFrom;
@@ -148,9 +153,13 @@ export class SummariesMongoRepository
       createdAt: { $gte: dateFrom, $lte: dateTo },
     };
 
-    const inactiveIds = params.includeInactive
-      ? []
-      : await this.centroModel.find({ STATUS: INACTIVE_CENTRO_STATUS_PATTERN }, { _id: 1 }).lean();
+    const hiddenRules = [
+      ...(params.includeInactive ? [] : [{ STATUS: INACTIVE_CENTRO_STATUS_PATTERN }]),
+      ...(hideTestRecords() ? [{ REGIONAL: TEST_REGIONAL_ID }, { STATUS: TEST_CENTRO_STATUS }] : []),
+    ];
+    const inactiveIds = hiddenRules.length
+      ? await this.centroModel.find({ $or: hiddenRules }, { _id: 1 }).lean()
+      : [];
     if (inactiveIds.length) {
       match.CENTRO_ID = { $nin: inactiveIds.flatMap(({ _id }) => [_id, String(_id)]) };
     }
@@ -178,7 +187,7 @@ export class SummariesMongoRepository
     events.forEach((e) => (e.centros || []).forEach((c) => respondedCentersSet.add(String(c))));
 
     const totalCentros = await this.centroModel.countDocuments(
-      params.includeInactive ? {} : { STATUS: { $nin: [INACTIVE_CENTRO_STATUS_PATTERN] } },
+      hiddenRules.length ? { $nor: hiddenRules } : {},
     ).exec();
 
     return {
