@@ -45,7 +45,7 @@
   const pad = (n, t) => String(n).padStart(t, '0');
   const somarDias = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
-  AEE.centrosAtivos = (base) => base.centros.filter((c) => c.regionalId && c.status !== 'Inativa');
+  AEE.centrosAtivos = (base) => base.centros.filter((c) => c.regionalId && AEE.regionalPorId(base, c.regionalId) && c.status !== 'Inativa');
 
   AEE.gerarBase = function (semente = 1) {
     const r = prng(semente);
@@ -131,13 +131,21 @@
       };
     }
 
+    // CNPJ de mentira, mas com dígitos verificadores corretos (a validação do formulário confere)
+    function cnpjFicticio(numero) {
+      const dv = (b) => { let peso = b.length - 7, soma = 0; for (const d of b) { soma += +d * peso--; if (peso < 2) peso = 9; } const r = soma % 11; return r < 2 ? 0 : 11 - r; };
+      const base = ('00000' + numero).slice(-8) + '0001';
+      const d1 = dv(base), d2 = dv(base + d1), n = base + d1 + d2;
+      return n.slice(0, 2) + '.' + n.slice(2, 5) + '.' + n.slice(5, 8) + '/' + n.slice(8, 12) + '-' + n.slice(12);
+    }
+
     function respostas(centro, p) {
       const numero = centro.id.slice(1);
       const contato = (x) => ({ nome: x.nome, telefone: x.telefone, email: x.email });
       const v = {
         centro: {
           regional: centro.regionalId, nome: centro.nome, apelido: centro.apelido,
-          cnpj: '00.000.' + numero + '/0001-00', telefone: '', whatsapp: p.temWhatsapp ? '(00) 90000-' + numero.padStart(4, '0') : '',
+          cnpj: cnpjFicticio(numero), telefone: '', whatsapp: p.temWhatsapp ? '(00) 90000-' + numero.padStart(4, '0') : '',
           fundacao: p.fundacao, site: '', facebook: '', instagram: '', acessibilidade: p.acessibilidade, autorizaSite: p.autoriza,
         },
         localizacao: { endereco: p.endereco, bairro: p.bairro, cidade: p.cidade, uf: p.uf, cep: p.cep, pais: p.pais, sedePropria: p.sede },

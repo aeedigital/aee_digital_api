@@ -30,7 +30,7 @@
     ob('regional', 'Regional', 'lista', { fonte: 'regionais' }),
     ob('nome', 'Nome do centro'),
     ob('apelido', 'Apelido do centro'),
-    c('cnpj', 'CNPJ (se houver)'),
+    c('cnpj', 'CNPJ (se houver)', 'cnpj'),
     c('telefone', 'Telefone do centro (se houver)', 'tel'),
     c('whatsapp', 'WhatsApp do centro (se houver)', 'tel'),
     c('fundacao', 'Data de fundação', 'data'),

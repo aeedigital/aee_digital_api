@@ -22,6 +22,21 @@
     return 'https://' + t;
   };
 
+  // CNPJ: 14 números e os dois dígitos verificadores corretos; sequências iguais (000...0) não valem
+  const digitoCnpj = (base) => {
+    let peso = base.length - 7, soma = 0;
+    for (const d of base) { soma += +d * peso--; if (peso < 2) peso = 9; }
+    const r = soma % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  AEE.cnpjValido = (v) => {
+    const n = digitos(v);
+    if (n.length !== 14 || /^(\d)\1+$/.test(n)) return false;
+    const base = n.slice(0, 12);
+    const d1 = digitoCnpj(base);
+    return n === base + d1 + digitoCnpj(base + d1);
+  };
+
   const agendaVazia = (a) => !a || (!a.dia && !a.hora);
   const agendaCompleta = (a) => !!(a && a.dia && a.hora);
 
@@ -33,6 +48,8 @@
         const n = digitos(v).length;
         return exterior || (n >= 10 && n <= 11) ? null : 'Digite o telefone com DDD (10 ou 11 números).';
       }
+      case 'cnpj':
+        return AEE.cnpjValido(v) ? null : 'CNPJ inválido. Confira os 14 números.';
       case 'cep':
         return exterior || digitos(v).length === 8 ? null : 'O CEP tem 8 números.';
       case 'data':
