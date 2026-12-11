@@ -19,6 +19,8 @@ import {
   UpdateCentroInput,
 } from '../../domain/repositories/centro.repository';
 import { isInactiveCentroStatus } from '../../domain/entities/centro-status';
+import { hideTestRecords } from '../../base/test-visibility.middleware';
+import { isTestCentro } from '../../domain/entities/test-regional';
 import { BaseMemoryRepository } from './base.memory.repository';
 
 @Injectable()
@@ -63,8 +65,9 @@ export class CentrosMemoryRepository
   }
 
   protected matchesFilter(centro: Centro, filter: CentroFilter = {}): boolean {
-    const { includeInactive, ...fields } = filter;
+    const { includeInactive, onlyTest, ...fields } = filter;
     return (
+      (onlyTest ? isTestCentro(centro) : !hideTestRecords() || !isTestCentro(centro)) &&
       (includeInactive !== false || !isInactiveCentroStatus(centro.status)) &&
       super.matchesFilter(centro, fields)
     );

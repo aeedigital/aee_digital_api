@@ -1,3 +1,5 @@
+import { hideTestRecords } from '../../base/test-visibility.middleware';
+import { TEST_REGIONAL_ID, TEST_CENTRO_STATUS } from '../../domain/entities/test-regional';
 import {
   ConflictException,
   Injectable,
@@ -93,8 +95,14 @@ export class CentrosMongoRepository
       fields: 'fields',
       sortBy: 'sortBy',
     });
-    if (filter?.includeInactive === false) {
-      mapped.STATUS = { $nin: [INACTIVE_CENTRO_STATUS_PATTERN] };
+    const excludedStatuses = filter?.includeInactive === false ? [INACTIVE_CENTRO_STATUS_PATTERN] : [];
+    if (filter?.onlyTest) {
+      mapped.$or = [{ REGIONAL: TEST_REGIONAL_ID }, { STATUS: TEST_CENTRO_STATUS }];
+    } else if (hideTestRecords()) {
+      mapped.$nor = [{ REGIONAL: TEST_REGIONAL_ID }];
+      mapped.STATUS = { $nin: [...excludedStatuses, TEST_CENTRO_STATUS] };
+    } else if (excludedStatuses.length) {
+      mapped.STATUS = { $nin: excludedStatuses };
     }
     return mapped;
   }

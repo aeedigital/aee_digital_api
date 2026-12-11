@@ -10,6 +10,7 @@ import { CrudRepository } from './crud.repository';
 export type SummaryFilter = {
   formId?: string;
   centroId?: string;
+  excludeCentroIds?: string[];
   fields?: string;
   dateFrom?: Date;
   dateTo?: Date;

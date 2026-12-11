@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { AnswersAppService } from './answers.service';
 import { AnswerRepository } from '../../domain/repositories/answer.repository';
+import { CentroRepository } from '../../domain/repositories/centro.repository';
 import { Answer } from '../../domain/entities/answer';
 
 describe('AnswersAppService', () => {
@@ -25,7 +26,7 @@ describe('AnswersAppService', () => {
       updateOrCreate: jest.fn(),
       delete: jest.fn(),
     } as jest.Mocked<AnswerRepository>;
-    service = new AnswersAppService(repository);
+    service = new AnswersAppService(repository, { findAll: jest.fn(), findById: jest.fn() } as unknown as CentroRepository);
   });
 
   it('creates an answer', async () => {

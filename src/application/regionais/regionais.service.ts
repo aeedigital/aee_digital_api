@@ -1,3 +1,5 @@
+import { hideTestRecords } from '../../base/test-visibility.middleware';
+import { TEST_REGIONAL_ID } from '../../domain/entities/test-regional';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   CreateRegionalInput,
@@ -80,12 +82,14 @@ export class RegionaisAppService {
   }
 
   findAll(filter?: RegionalFilter): Promise<Regional[]> {
-    return this.repository.findAll(filter);
+    return this.repository.findAll(
+      hideTestRecords() ? { ...filter, excludeTest: true } : filter,
+    );
   }
 
   async findOne(id: string): Promise<Regional> {
     const regional = await this.repository.findById(id);
-    if (!regional) {
+    if (!regional || (hideTestRecords() && id === TEST_REGIONAL_ID)) {
       throw new NotFoundException('Regional not found');
     }
     return regional;
@@ -130,7 +134,7 @@ export class RegionaisAppService {
 
   async overview(filter: RegionalOverviewFilter): Promise<RegionalOverviewItem[]> {
     // Existing projections count inactive centers, so use the filtered aggregation by default.
-    if (!filter.includeInactive || filter.excludeRule || filter.status?.length) {
+    if (hideTestRecords() || !filter.includeInactive || filter.excludeRule || filter.status?.length) {
       return this.repository.overview(filter);
     }
     const cycle = await this.activeCycleForRange(filter.dateFrom, filter.dateTo);
@@ -159,10 +163,7 @@ export class RegionaisAppService {
   }
 
   async coordSummary(id: string, params: CoordSummaryParams) {
-    const regional = await this.repository.findById(id);
-    if (!regional) {
-      throw new NotFoundException('Regional not found');
-    }
+    const regional = await this.findOne(id);
 
     const centros = await this.centrosService.findAll({
       regional: id,
@@ -183,7 +184,7 @@ export class RegionaisAppService {
 
     const [summaries, allRegionais, forms] = await Promise.all([
       summariesPromise,
-      this.repository.findAll({}),
+      this.findAll({}),
       this.formsService.findAll({} as any),
     ]);
 
@@ -212,6 +213,9 @@ export class RegionaisAppService {
   }
 
   async centrosWithAnswers(id: string, params: CentrosWithAnswersParams) {
+    if (hideTestRecords() && id === TEST_REGIONAL_ID) {
+      throw new NotFoundException('Regional not found');
+    }
     const sort = parseSortBy(params.sortBy, ['updatedAt', 'createdAt']);
 
     const centros = await this.centrosService.findAll({

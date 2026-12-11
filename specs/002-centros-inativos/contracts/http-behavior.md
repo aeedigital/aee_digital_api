@@ -11,6 +11,10 @@ As respostas preservam os campos existentes. As rotas abaixo excluem centros enc
 
 `PENDENTE` e ausência de status são visíveis. Nos indicadores a população filtrada é usada em totais, respostas e séries. O overview padrão calcula os resultados diretamente do Mongo para aplicar o filtro antes da agregação. A proteção de histórico e o filtro nas consultas diretas e demais rotas de registros vinculados pertencem ao escopo descrito a seguir.
 
+## Regional de teste
+
+As consultas GET ocultam por padrão a regional `670db855de561168547206da` e os centros vinculados ou com `STATUS=TESTE`, inclusive dos totais, projeções e consultas diretas. `includeTest=true` habilita esses registros de forma independente de `includeInactive`. O front envia a flag em telas internas para usuários com grupo `admin`. A flag de API é pública nesta entrega e controla a visibilidade sem autenticação adicional.
+
 ## Escopo posterior
 
 ## Query option

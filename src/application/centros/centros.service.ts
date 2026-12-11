@@ -1,3 +1,5 @@
+import { hideTestRecords } from '../../base/test-visibility.middleware';
+import { isTestCentro, TEST_CENTRO_STATUS } from '../../domain/entities/test-regional';
 import {
   BadRequestException,
   ConflictException,
@@ -52,7 +54,7 @@ export class CentrosAppService {
   create(data: CreateCentroInput): Promise<Centro> {
     return this.repository.create({
       ...data,
-      status: data.status ?? PENDING_CENTRO_STATUS,
+      status: isTestCentro(data) ? TEST_CENTRO_STATUS : data.status ?? PENDING_CENTRO_STATUS,
       location: this.pendingLocation(data),
     });
   }
@@ -69,7 +71,7 @@ export class CentrosAppService {
 
   async findOne(id: string): Promise<Centro> {
     const centro = await this.repository.findById(id);
-    if (!centro) {
+    if (!centro || (hideTestRecords() && isTestCentro(centro))) {
       throw new NotFoundException('Centro not found');
     }
     return (await this.withLatestAttendance([centro]))[0];
@@ -77,6 +79,13 @@ export class CentrosAppService {
 
   async update(id: string, data: UpdateCentroInput): Promise<Centro> {
     const current = await this.findOne(id);
+    if (data.regional !== undefined && data.regional !== current.regional) {
+      if (isTestCentro({ regional: data.regional })) {
+        data = { ...data, status: TEST_CENTRO_STATUS };
+      } else if (current.status === TEST_CENTRO_STATUS) {
+        data = { ...data, status: PENDING_CENTRO_STATUS };
+      }
+    }
     const addressChanged = ADDRESS_FIELDS.some((field) =>
       Object.prototype.hasOwnProperty.call(data, field),
     );
@@ -114,7 +123,9 @@ export class CentrosAppService {
     filter: Partial<CentroFilter> & { id?: string },
     data: CreateCentroInput,
   ): Promise<Centro> {
-    return this.repository.updateOrCreate(filter, data);
+    return this.repository.updateOrCreate(
+      filter, isTestCentro(data) ? { ...data, status: TEST_CENTRO_STATUS } : data,
+    );
   }
 
   delete(id: string): Promise<void> {

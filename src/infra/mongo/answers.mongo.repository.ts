@@ -77,6 +77,9 @@ export class AnswersMongoRepository implements AnswerRepository {
   async findAll(filter?: AnswerFilter): Promise<Answer[]> {
     const { dateFrom, dateTo, ...rest } = filter || {};
     const query = this.buildFilter(rest);
+    if (rest.excludeCentroIds?.length) {
+      query.$nor = [{ CENTRO_ID: { $in: rest.excludeCentroIds } }];
+    }
     if (dateFrom || dateTo) {
       query.updatedAt = {};
       if (dateFrom) query.updatedAt['$gte'] = dateFrom;

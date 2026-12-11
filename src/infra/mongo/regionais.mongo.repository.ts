@@ -1,6 +1,8 @@
+import { hideTestRecords } from '../../base/test-visibility.middleware';
+import { TEST_REGIONAL_ID, TEST_CENTRO_STATUS } from '../../domain/entities/test-regional';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import {
   CreateRegionalInput,
   RegionalFilter,
@@ -83,12 +85,14 @@ export class RegionaisMongoRepository
   }
 
   protected buildFilter(filter?: RegionalFilter): Record<string, any> {
-    return mapProps(filter as any, {
+    const mapped = mapProps(filter as any, {
       nomeRegional: 'NOME_REGIONAL',
       pais: 'PAIS',
       coordenadorId: 'COORDENADOR_ID',
       fields: 'fields',
     });
+    if (filter?.excludeTest) mapped._id = { $ne: new Types.ObjectId(TEST_REGIONAL_ID) };
+    return mapped;
   }
 
   protected toPersistence(
@@ -125,6 +129,7 @@ export class RegionaisMongoRepository
       .filter(Boolean);
 
     const pipeline: any[] = [
+      ...(hideTestRecords() ? [{ $match: { _id: { $ne: new Types.ObjectId(TEST_REGIONAL_ID) } } }] : []),
       {
         $lookup: {
           from: 'centros',
@@ -133,7 +138,12 @@ export class RegionaisMongoRepository
             {
               $match: {
                 $expr: { $eq: ['$REGIONAL', '$$regionalId'] },
-                ...(filter.includeInactive ? {} : { STATUS: { $nin: [INACTIVE_CENTRO_STATUS_PATTERN] } }),
+                STATUS: {
+                  $nin: [
+                    ...(filter.includeInactive ? [] : [INACTIVE_CENTRO_STATUS_PATTERN]),
+                    ...(hideTestRecords() ? [TEST_CENTRO_STATUS] : []),
+                  ],
+                },
               },
             },
             { $project: { _id: 1 } },

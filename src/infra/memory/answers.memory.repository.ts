@@ -14,6 +14,11 @@ export class AnswersMemoryRepository
   extends BaseMemoryRepository<Answer, CreateAnswerInput, UpdateAnswerInput, AnswerFilter>
   implements AnswerRepository
 {
+  protected matchesFilter(answer: Answer, filter: AnswerFilter = {}): boolean {
+    const { excludeCentroIds, ...fields } = filter;
+    return !excludeCentroIds?.includes(answer.centroId) && super.matchesFilter(answer, fields);
+  }
+
   async findByCentroIds(filter: AnswerManyFilter): Promise<Answer[]> {
     const { sortByUpdatedAt = true } = filter;
     const items = await this.findAll({

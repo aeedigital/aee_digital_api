@@ -1,3 +1,4 @@
+import { isTestCentro, TEST_CENTRO_STATUS } from '../domain/entities/test-regional';
 import { Centro, CentroLocation } from '../domain/entities/centro';
 import { toBrazilTimestamp } from '../base/date-timezone.helper';
 import { toAttendanceResponse } from '../summary/summary.presenter';
@@ -37,6 +38,7 @@ export function toCentroResponse(centro: Centro) {
     CIDADE: centro.cidade,
     ESTADO: centro.estado,
     PAIS: centro.pais,
+    ...(isTestCentro(centro) ? { STATUS: TEST_CENTRO_STATUS } : {}),
     ...(centro.telefone ? { TELEFONE: centro.telefone } : {}),
     ...(centro.site ? { SITE: centro.site } : {}),
     LOCALIZACAO: toLocationResponse(centro.location),
