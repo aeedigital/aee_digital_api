@@ -20,7 +20,7 @@ Coleções novas (as atuais não mudam): `v2_entregas` (índice único centro+an
 | Variável | Obrigatória | Para quê |
 |---|---|---|
 | `MONGODB_URI` | sim | Não há mais valor padrão. Use uma senha **nova** (a antiga estava no Git) |
-| `JWT_SECRET` | sim | 32+ caracteres aleatórios; guarde no Secrets Manager |
+| `JWT_SECRET` | sim | 32+ caracteres aleatórios; na Lambda, use um `SecureString` no Parameter Store |
 | `CORS_ORIGINS` | recomendado | Endereços do front separados por vírgula. Sem ela o CORS continua aberto |
 | `LEGACY_OPEN_ROUTES` | transição | `true` = rotas antigas sem login, como hoje (o front antigo continua funcionando) |
 | `HASH_ON_LOGIN` | na troca | `true` = senha antiga em texto puro é trocada por hash no 1º login |
@@ -28,35 +28,20 @@ Coleções novas (as atuais não mudam): `v2_entregas` (índice único centro+an
 | `BCRYPT_COST` | não | Padrão 12 |
 
 ## Ordem de lançamento (produção)
-**Antes de qualquer deploy** (senão a produção atual quebra):
-1. **Trocar a senha do usuário do MongoDB Atlas** e liberar no Atlas só os IPs necessários. Hoje a produção sobe com a URI escrita no código; esta atualização **remove** esse valor padrão, então a Lambda precisa receber `MONGODB_URI` (a nova) e `JWT_SECRET`.
-2. Criar `infra/secrets.auto.tfvars` (já ignorado pelo Git) com **o mapa inteiro**, porque ele substitui o de `terraform.tfvars`:
-```hcl
-lambda_env = {
-  NODE_ENV           = "production"
-  MONGODB_URI        = "mongodb+srv://USUARIO:SENHA_NOVA@SEU-CLUSTER.mongodb.net/test"   # o banco em uso se chama "test" (a URI atual não informa nome e cai nele); "aee_digital" está vazio
-  JWT_SECRET         = "<openssl rand -hex 32>"
-  CORS_ORIGINS       = "https://ENDERECO-DO-FRONT-NOVO"
-  LEGACY_OPEN_ROUTES = "true"
-}
-```
-3. Fazer backup de `passes` (e, de preferência, um snapshot do cluster).
-4. Remover `.env.local` e `.env` do Git **e do histórico** (`git filter-repo`).
-
-**Deploy (compatível: o front antigo continua funcionando)**
-5. Aplicar o patch (`git apply`), `npm ci && npm test`, e rodar `scripts/deploy.sh` como de costume. O patch já inclui as rotas novas em `infra/main.tf` (`/auth/login`, `/v2/...`, `/publico/centros`); sem elas o API Gateway recusa as chamadas.
-6. Conferir: `GET <api>/publico/centros` abre sem login; `GET <api>/centros` continua abrindo (LEGACY_OPEN_ROUTES); o front antigo carrega normalmente.
-7. Se algo falhar: o `deploy.sh` guarda a versão anterior da Lambda; voltar o alias `live` para ela (`aws lambda update-alias --function-name aee-digital-api --name live --function-version <anterior>`).
+1. Provisionar `/aee-digital/prod/JWT_SECRET` como `SecureString`, seguindo o [guia do Parameter Store](runtime-configuration.md). A Lambda já carrega `MONGODB_URI` pelo mesmo fluxo.
+2. Configurar as origens dos frontends em `CORS_ORIGINS` e definir `LEGACY_OPEN_ROUTES = "true"` no mapa `lambda_nonsecret_env` durante a transição.
+3. Publicar no alias `candidate`, validar e promover para `live` conforme o [guia de deploy](runtime-configuration.md#gated-lambda-rollout). O Terraform registra as novas rotas `/auth/login`, `/v2/...` e `/publico/centros` no API Gateway.
+4. Conferir que `GET /publico/centros` e `GET /centros` respondem sem login e que `GET /v2/dados` exige token.
 
 **Front novo, sem tirar o antigo**
-8. Publicar `entrega/frontend/` em **outro endereço** (outro bucket ou prefixo, ex. `/novo/`) com `config.js` apontando para a API, e testar com usuários reais (começar por um admin e um coordenador). Nada do front antigo muda.
-9. **Site "encontrar centro":** no `wp-config.php`, `define('CE_API_URL', 'https://<api>/prod/publico/centros');`.
-10. Quando o front novo estiver validado: apontar o endereço oficial para ele.
+5. Publicar `entrega/frontend/` em **outro endereço** (outro bucket ou prefixo, ex. `/novo/`) com `config.js` apontando para a API, e testar com usuários reais (começar por um admin e um coordenador). Nada do front antigo muda.
+6. **Site "encontrar centro":** no `wp-config.php`, `define('CE_API_URL', 'https://<api>/prod/publico/centros');`.
+7. Quando o front novo estiver validado: apontar o endereço oficial para ele.
 
 **Fechar (só depois, é o passo sem volta fácil)**
-11. `LEGACY_OPEN_ROUTES=false`, `HASH_ON_LOGIN=true`, `STRICT_VALIDATION=true` na `lambda_env`; rodar `DRY_RUN=false node scripts/migrar-senhas.mjs`. **O front antigo para de funcionar aqui.**
+8. `LEGACY_OPEN_ROUTES=false`, `HASH_ON_LOGIN=true`, `STRICT_VALIDATION=true` em `lambda_nonsecret_env`; rodar `DRY_RUN=false node scripts/migrar-senhas.mjs`. **O front antigo para de funcionar aqui.**
 
-**Atenção:** o painel (`/v2/dados`) lê todos os `summaries` antigos e devolve tudo numa resposta só. A Lambda tem limite de 6 MB de resposta e o API Gateway 29 s. Medir no passo 6; se estourar, aumentar `lambda_memory_mb`/`lambda_timeout_seconds` (até 28 s) e, se preciso, mover a agregação para o servidor.
+**Atenção:** o painel (`/v2/dados`) lê todos os `summaries` antigos e devolve tudo numa resposta só. A Lambda tem limite de 6 MB de resposta e o API Gateway 29 s. Medir na validação da versão candidata; se estourar, aumentar `lambda_memory_mb`/`lambda_timeout_seconds` (até 28 s) e, se preciso, mover a agregação para o servidor.
 
 ## Segurança: situação de cada item da análise (`docs/integracao/01-analise-front-back-e-seguranca.md`)
 | # | Item | Situação |

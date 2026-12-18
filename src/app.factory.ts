@@ -20,6 +20,7 @@ async function loadRuntimeParameters(): Promise<void> {
     const parameters = await new ParameterStoreService(client).load([
       'MONGODB_URI',
       'LOCATION_UPDATE_TOKEN',
+      'JWT_SECRET',
     ]);
     Object.assign(process.env, parameters);
   } finally {
