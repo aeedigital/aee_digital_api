@@ -124,3 +124,6 @@ override.tf.json
 *_override.tf.json
 *.tfstate
 *.tfstate.*
+
+# segredos do Terraform (MONGODB_URI, JWT_SECRET...)
+infra/secrets.auto.tfvars

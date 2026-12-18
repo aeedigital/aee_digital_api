@@ -14,7 +14,7 @@ Use the AWS-managed `alias/aws/ssm` KMS key unless a separately approved key is 
 
 | Consumer | Secure parameters |
 |---|---|
-| HTTP API Lambda | `MONGODB_URI`, `LOCATION_UPDATE_TOKEN` |
+| HTTP API Lambda | `MONGODB_URI`, `LOCATION_UPDATE_TOKEN`, `JWT_SECRET` (at least 32 characters) |
 | Summary refresh worker Lambda | `MONGODB_URI`, `GEOAPIFY_API_KEY` |
 | Local geocoding maintenance script | `GEOAPIFY_API_KEY`, `LOCATION_UPDATE_TOKEN` |
 
