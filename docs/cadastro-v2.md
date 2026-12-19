@@ -22,6 +22,7 @@ Coleções novas (as atuais não mudam): `v2_entregas` (índice único centro+an
 | `MONGODB_URI` | sim | Não há mais valor padrão. Use uma senha **nova** (a antiga estava no Git) |
 | `JWT_SECRET` | sim | 32+ caracteres aleatórios; na Lambda, use um `SecureString` no Parameter Store |
 | `CORS_ORIGINS` | recomendado | Endereços do front separados por vírgula. Sem ela o CORS continua aberto |
+| `V2_CACHE_TTL_S` | não | Segundos que o histórico do formulário antigo fica guardado em cada instância da Lambda (padrão 300; `0` desliga) |
 | `LEGACY_OPEN_ROUTES` | transição | `true` = rotas antigas sem login, como hoje (o front antigo continua funcionando) |
 | `HASH_ON_LOGIN` | na troca | `true` = senha antiga em texto puro é trocada por hash no 1º login |
 | `STRICT_VALIDATION` | na troca | `true` = recusa campos desconhecidos nos corpos das requisições |
@@ -79,3 +80,10 @@ Coleções novas (as atuais não mudam): `v2_entregas` (índice único centro+an
 - O limite de tentativas de login fica na memória de cada instância da Lambda; o limite global deve ir no API Gateway/WAF.
 - A política das rotas antigas confere centro e regional pelo id na URL, no corpo e na query. Rotas que não estão na política são negadas para coordenador regional e presidente.
 - Testado de ponta a ponta com a API em memória e o front em um navegador (login, 4 etapas, entrega, recarregar, painel do administrador e do coordenador). **Não** testado contra o MongoDB real nem em homologação.
+
+## Painel em partes
+`GET /v2/dados` devolve tudo numa resposta e pode passar do tempo da Lambda (15 s) com dados reais. O front novo usa, em vez disso:
+- `GET /v2/dados/base`: centros, regionais, períodos, entregas do sistema novo e alterações, mais `partes` (ids das regionais, e `sem-regional`).
+- `GET /v2/dados/legado?parte=<id>`: entregas do formulário antigo (só leitura) dos centros daquela parte.
+
+Cada chamada é pequena; o resultado de `legado` fica em cache por `V2_CACHE_TTL_S`. Coordenador regional só recebe a própria parte. `GET /v2/dados` continua existindo (é a soma das duas).

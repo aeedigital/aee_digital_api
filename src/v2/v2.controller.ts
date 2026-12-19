@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { DadosService } from './dados.service';
-import { ConsultaPeriodoDto } from './dto/v2.dto';
+import { ConsultaPeriodoDto, ParteDto } from './dto/v2.dto';
 import { EntregasService } from './entregas.service';
 import { AnaliseDto, EditarTopicoDto, GuardarEtapaDto } from './dto/v2.dto';
 import { UsuarioAtual } from './usuario.decorator';
@@ -43,6 +43,13 @@ export class DadosController {
 
   @Get()
   base(@UsuarioAtual() u: Usuario, @Query() q: ConsultaPeriodoDto) { return this.dados.base(u, q.regionalId); }
+
+  // carregamento em partes: primeiro `base` (rápida, com a lista `partes`), depois `legado` de cada parte
+  @Get('base')
+  leve(@UsuarioAtual() u: Usuario, @Query() q: ConsultaPeriodoDto) { return this.dados.leve(u, q.regionalId); }
+
+  @Get('legado')
+  legado(@UsuarioAtual() u: Usuario, @Query() q: ParteDto) { return this.dados.legado(u, q.parte); }
 }
 
 // Lista de centros para o site público "encontrar centro": sem login, só leitura, sem dados de pessoas.
