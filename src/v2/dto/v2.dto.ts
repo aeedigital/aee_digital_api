@@ -1,4 +1,4 @@
-import { IsBoolean, IsInt, IsObject, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class GuardarEtapaDto {
   @IsObject() respostas: Record<string, any>;
@@ -18,4 +18,8 @@ export class AnaliseDto {
   @IsString() situacao: string;
   @IsString() frequente: string;
   @IsOptional() @IsInt() ano?: number;
+}
+
+export class ParteDto {
+  @IsString() @IsNotEmpty() @MaxLength(64) parte: string;
 }

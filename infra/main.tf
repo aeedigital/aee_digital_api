@@ -209,6 +209,8 @@ locals {
     { method = "POST", path = "/auth/login" },
     { method = "GET", path = "/publico/centros" },
     { method = "GET", path = "/v2/dados" },
+    { method = "GET", path = "/v2/dados/base" },
+    { method = "GET", path = "/v2/dados/legado" },
     { method = "GET", path = "/v2/centros/{id}/revisao" },
     { method = "PUT", path = "/v2/centros/{id}/rascunho/{grupoId}" },
     { method = "POST", path = "/v2/centros/{id}/entrega" },
